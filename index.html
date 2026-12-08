@@ -126,13 +126,13 @@ input,select,textarea{font:inherit;color:inherit}
 .key.pending{background:var(--pend)}.key.active{background:var(--act)}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.three>div{background:var(--cream);border-radius:10px;padding:12px 14px}.three p{font-size:9pt}
 
-.cmap{height:7.1in;border-radius:10px;overflow:hidden;background:#f2efe9}
-.cmap .leaflet-tile-pane{filter:grayscale(1) brightness(1.05) contrast(.9)}
+.cmap{height:7.1in;border-radius:10px;overflow:hidden;background:#f7f5f1}
+.cmap .leaflet-tile-pane{filter:grayscale(1) contrast(.5) brightness(1.18);opacity:.7}
 .cmap .leaflet-control-attribution{font-size:7px}
 .pinw{position:relative}
-.pin{width:26px;height:26px;border-radius:50%;background:var(--sold);border:3px solid #fff;color:#fff;font:700 11px Figtree;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pin{width:26px;height:26px;border-radius:50%;background:var(--sold);border:3px solid #fff;color:#fff;font:700 11px Figtree;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .pin.pending{background:var(--pend)}.pin.active{background:var(--act)}.pin.subj{background:var(--coral);width:32px;height:32px}
-.plbl{position:absolute;white-space:nowrap;font:600 10.5px Figtree;color:var(--ink);background:rgba(255,255,255,.88);padding:1px 6px;border-radius:4px}
+.plbl{position:absolute;white-space:nowrap;font:700 10.5px Figtree;color:var(--navy);background:#fff;padding:1px 6px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
 .plbl.s{color:var(--coral)}
 
 .grid{border-collapse:collapse;width:100%;font-size:8.5pt;table-layout:fixed}
@@ -165,7 +165,7 @@ input,select,textarea{font:inherit;color:inherit}
   .bar,.ed,.zoom,.toast{display:none!important}
   .pv{overflow:visible;padding:0}
   #report{zoom:1!important}
-  .page{margin:0;box-shadow:none;height:10.96in;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
+  .page{margin:0;box-shadow:none;height:10.9in;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
   .page:last-child{page-break-after:auto;break-after:auto}
   .pv,#report{display:block}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -176,7 +176,7 @@ input,select,textarea{font:inherit;color:inherit}
 <body>
 <div class="app">
   <div class="bar">
-    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis</span>
+    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v4</small></span>
     <div id="sync"></div>
     <button type="button" data-act="new">New</button>
     <button type="button" data-act="open">Open</button>
