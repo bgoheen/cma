@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Analysis</title>
+<link rel="icon" type="image/png" href="img/icon.png">
+<meta name="theme-color" content="#003c71">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://alcdn.msauth.net/browser/2.38.1/js/msal-browser.min.js"></script>
+<style>
+:root{--navy:#003C71;--blue:#37557C;--cream:#F9F5F1;--ink:#1d2430;--mute:#69717f;--line:#e6e1da;--coral:#D2553C;--sold:#003C71;--pend:#B47A1A;--act:#2E8B57;--desk:#dcd8d2}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--desk)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:400px 1fr;grid-template-rows:auto 1fr;height:100vh}
+
+/* ---------- toolbar ---------- */
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--navy);color:#fff}
+.bar img{height:28px;margin-right:6px}
+.bar .t{font-weight:700;font-size:16px;margin-right:auto}
+.bar button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:8px 13px;font-weight:600}
+.bar button:hover{background:rgba(255,255,255,.22)}
+.bar button.pri{background:#fff;color:var(--navy)}
+#sync{font-size:12px;color:#c9d6e6;display:flex;align-items:center;gap:6px;margin-right:8px;white-space:nowrap}
+#sync .d{width:8px;height:8px;border-radius:50%}
+#sync button{padding:4px 9px;font-size:12px}
+
+/* ---------- editor ---------- */
+.ed{background:var(--cream);overflow-y:auto;border-right:1px solid var(--line);padding:12px 14px 60px}
+.ed details{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.ed summary{padding:11px 14px;font-weight:700;color:var(--navy);cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.ed summary::-webkit-details-marker{display:none}
+.ed summary::after{content:"+";margin-left:auto;color:var(--mute);font-weight:500}
+.ed details[open]>summary::after{content:"–"}
+.ed .bd{padding:2px 14px 14px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.f label{display:flex;flex-direction:column;font-size:11.5px;color:var(--mute);gap:3px}
+.f label.w{grid-column:1/-1}
+.f input,.f select,.f textarea{border:1px solid #d9d3ca;border-radius:7px;padding:7px 9px;font-size:13.5px;background:#fff;width:100%}
+.f textarea{min-height:74px;resize:vertical;line-height:1.4}
+.f input:focus,.f select:focus,.f textarea:focus{outline:2px solid #8fb0d6;border-color:transparent}
+.f input::placeholder,.f textarea::placeholder{color:#a3a8b1}
+.seg{display:flex;background:#eee8df;border-radius:9px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;padding:7px;border-radius:7px;font-weight:600;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
+.chk input{width:16px;height:16px}
+.hint{font-size:11.5px;color:var(--mute);margin:8px 0 0}
+.empty{padding:26px 16px;text-align:center;color:var(--mute)}
+.empty button,.btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #cfd8e3}
+.prop summary{font-weight:600;font-size:13.5px}
+.prop summary .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;background:var(--sold);flex:none}
+.prop summary .n.pending{background:var(--pend)}.prop summary .n.active{background:var(--act)}.prop summary .n.subj{background:var(--coral)}
+.prop summary .n.off{background:#b8bcc4}
+.prop summary small{color:var(--mute);font-weight:500;margin-left:4px}
+.drop{border:1.5px dashed #cdc4b6;border-radius:9px;height:120px;display:grid;place-items:center;color:var(--mute);font-size:12px;text-align:center;cursor:pointer;margin:6px 0 10px;overflow:hidden;position:relative;background:#fbf9f6}
+.drop.on{border-color:var(--navy);background:#eef3f9}
+.drop.tgt{outline:2px solid #8fb0d6}
+.drop img{width:100%;height:100%;object-fit:cover}
+.drop .x{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:6px;font-size:11px;padding:3px 7px}
+.sub2{font-size:11.5px;font-weight:700;color:var(--blue);margin:12px 0 6px}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modal{position:fixed;inset:0;background:rgba(10,20,35,.45);display:grid;place-items:center;z-index:5000}
+.modal>div{background:#fff;border-radius:12px;width:min(520px,92vw);max-height:80vh;overflow:auto;padding:18px}
+.modal h3{margin:0 0 10px;color:var(--navy)}
+.mi{display:flex;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+.mi:hover{background:var(--cream)}.mi small{color:var(--mute)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:9px;z-index:6000;font-size:13px}
+
+/* ---------- preview ---------- */
+.pv{overflow:auto;padding:24px 0;position:relative}
+.zoom{position:fixed;top:70px;right:20px;z-index:900;display:flex;gap:4px;background:#fff;border-radius:8px;padding:3px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.zoom button{border:0;background:none;padding:4px 9px;border-radius:6px;font-weight:600;color:var(--navy)}
+#report{zoom:.8}
+
+/* ---------- report pages ---------- */
+.page{width:8.5in;height:11in;margin:0 auto 24px;background:#fff;color:var(--ink);position:relative;padding:.55in .6in .8in;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.18);font-size:10.5pt;line-height:1.5}
+.page h1,.page h3,.page h4,.page p{margin:0}
+.pt{font:700 21pt/1.15 Figtree,sans-serif;color:var(--navy);margin:22px 0 16px!important;text-wrap:balance}
+.page h3{font-size:13pt;color:var(--navy);margin:20px 0 6px}
+.page h4{font-size:10pt;color:var(--navy);margin-bottom:4px}
+.page p+p{margin-top:8px}
+.sub{color:var(--mute);font-size:9pt}.cap{font-size:8.5pt;color:var(--mute);margin-top:8px!important}
+.rh{display:flex;justify-content:space-between;align-items:center;font-size:9pt;color:var(--mute)}.rh img{height:28px}
+.pf{position:absolute;left:.6in;right:.6in;bottom:.38in;display:flex;justify-content:space-between;gap:12px;font-size:7.5pt;color:var(--mute);border-top:1px solid var(--line);padding-top:8px}
+.pill{display:inline-block;font-size:7.5pt;font-weight:600;padding:1px 8px;border-radius:9px;white-space:nowrap}
+.pill.closed{background:#e2eaf3;color:var(--sold)}.pill.pending{background:#f6ead3;color:#7d530e}.pill.active{background:#dff0e5;color:#1f6b3d}
+.num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:8pt;font-weight:700;color:#fff;background:var(--sold);flex:none}
+.num.pending{background:var(--pend)}.num.active{background:var(--act)}.num.subj{background:var(--coral)}
+.photo{background:linear-gradient(150deg,#e9e3da,#d7cfc3);display:grid;place-items:center;color:#9a8d7a;position:relative;overflow:hidden}
+.photo svg{width:44%;max-width:120px}.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+.cover{background:var(--navy);color:#fff;padding:0;display:flex;flex-direction:column}
+.cv-top{padding:.4in .6in .3in}.cv-top img{height:46px}
+.cv-photo{height:5in;background:linear-gradient(160deg,#2b4a6e,#6b87a8);color:rgba(255,255,255,.5)}
+.cv-body{padding:.34in .6in 0;flex:1}
+.ttl{font-size:24pt;font-weight:700;color:#a9c6e6;line-height:1.1;margin-bottom:2px!important}
+.cover h1{font:700 32pt/1.05 Figtree,sans-serif}.city{color:#b9c7d8;font-size:12pt;margin-top:6px!important}
+.for{color:#c9d6e6;font-size:10.5pt;margin-top:10px!important}
+.cv-facts{display:grid;grid-template-columns:1fr 1.7fr .9fr;gap:18px;border-top:1px solid rgba(255,255,255,.22);margin-top:22px;padding-top:14px}
+.cv-facts small{display:block;font-size:8.5pt;color:#9fb2c8;margin-bottom:2px}.cv-facts b{font-size:17pt;font-weight:600;white-space:nowrap}.cv-facts .sm{font-size:12pt;font-weight:500}
+.cv-foot{display:flex;gap:14px;align-items:center;padding:0 .6in .4in;font-size:9pt;color:#c9d6e6;line-height:1.55}.cv-foot b{color:#fff}
+.cv-foot img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.6)}
+
+.hero{display:grid;grid-template-columns:1fr 1fr 1.5fr;border-radius:10px;overflow:hidden;background:var(--cream)}
+.hero>div{padding:14px 18px}.hero>div+div{border-left:1px solid var(--line)}.hero>div.k{background:var(--navy);color:#fff}
+.hero small{font-size:8.5pt;color:var(--mute);display:block}.hero .k small{color:#b9c7d8}.hero b{font-size:17pt;font-weight:700;white-space:nowrap}
+.plot{position:relative;height:96px;margin:52px 10px 0}
+.plot .band{position:absolute;top:14px;height:34px;background:#e2eaf3;border-radius:4px}
+.plot .axis{position:absolute;left:0;right:0;top:31px;border-top:1px solid #b8c3d0}
+.dot{position:absolute;top:21px;transform:translateX(-50%)}
+.dot i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sold);color:#fff;font:700 8pt Figtree;font-style:normal;border:2px solid #fff}
+.dot.pending i{background:var(--pend)}.dot.active i{background:var(--act)}
+.mark{position:absolute;top:6px;height:52px;border-left:2px solid var(--navy)}.mark span{position:absolute;top:52px;left:-40px;width:80px;text-align:center;font-size:8.5pt;font-weight:700;color:var(--navy)}
+.mark.list{border-left:2px dashed var(--coral);top:-22px;height:78px}.mark.list span{top:-16px;color:var(--coral);width:100px;left:-50px}
+.ticks{position:absolute;left:0;right:0;top:80px}.ticks span{position:absolute;transform:translateX(-50%);font-size:7.5pt;color:var(--mute)}
+.key{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sold);margin:0 4px 0 10px;vertical-align:-1px}.key:first-child{margin-left:0}
+.key.pending{background:var(--pend)}.key.active{background:var(--act)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.three>div{background:var(--cream);border-radius:10px;padding:12px 14px}.three p{font-size:9pt}
+
+.cmap{height:7.1in;border-radius:10px;overflow:hidden;background:#f2efe9}
+.cmap .leaflet-tile-pane{filter:grayscale(1) brightness(1.05) contrast(.9)}
+.cmap .leaflet-control-attribution{font-size:7px}
+.pinw{position:relative}
+.pin{width:26px;height:26px;border-radius:50%;background:var(--sold);border:3px solid #fff;color:#fff;font:700 11px Figtree;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pin.pending{background:var(--pend)}.pin.active{background:var(--act)}.pin.subj{background:var(--coral);width:32px;height:32px}
+.plbl{position:absolute;white-space:nowrap;font:600 10.5px Figtree;color:var(--ink);background:rgba(255,255,255,.88);padding:1px 6px;border-radius:4px}
+.plbl.s{color:var(--coral)}
+
+.grid{border-collapse:collapse;width:100%;font-size:8.5pt;table-layout:fixed}
+.grid thead th{text-align:left;vertical-align:bottom;font-weight:600;padding:7px;color:var(--navy);font-size:8.5pt;border-bottom:2px solid var(--navy)}
+.grid thead .s{color:var(--coral);border-bottom-color:var(--coral)}
+.gp{height:.95in;border-radius:6px;margin-bottom:6px}.gp svg{width:40%}
+.grid thead .s .gp{background:linear-gradient(150deg,#f5d5cc,#e9b5a7);color:#b0533f}
+.grid tbody th{text-align:left;font-weight:500;color:var(--mute);padding:6px 7px;width:1.2in}
+.grid td{padding:6px 7px;border-bottom:1px solid var(--line);vertical-align:top}.grid td.s{background:#fdf1ee;font-weight:600}
+.grid td.pad,.grid th.pad{border:0;background:none}
+.adj{display:block;font-size:7.5pt;color:var(--blue);font-weight:700}
+.grid .tot td{font-weight:600;border-top:2px solid var(--navy)}.grid .fin td{font-size:11pt;color:var(--navy)}.grid .wt td{color:var(--mute)}
+.grid .fin td.pad,.grid .tot td.pad{border-top:0}
+
+.bars{margin-top:4px}.br{display:grid;grid-template-columns:1.4in 1fr 50px;align-items:center;gap:10px;margin-bottom:8px;font-size:9pt}
+.bt{position:relative;height:22px}.bt i{position:absolute;left:0;height:9px;border-radius:3px}.bt .lp{top:1px;background:#c5d2e1}.bt .sp{top:12px;background:var(--navy)}
+.br b{text-align:right}.key.lpk{background:#c5d2e1;border-radius:2px}.key.spk{border-radius:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--cream);border-radius:10px;margin-top:14px}
+.stats div{padding:10px 14px}.stats div+div{border-left:1px solid var(--line)}.stats small{display:block;font-size:8pt;color:var(--mute)}.stats b{font-size:16pt;color:var(--navy)}
+.agent{display:grid;grid-template-columns:1.05in 1fr;gap:18px;align-items:center;border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.agent img{width:1.05in;height:1.05in;border-radius:50%;object-fit:cover}.agent .q{font-size:13pt;font-weight:700;color:var(--navy);margin-bottom:6px}.agent p{font-size:9.5pt}
+.disc{position:absolute;left:.6in;right:.6in;bottom:.72in;font-size:7.5pt;color:var(--mute)}
+.mm{border-collapse:collapse;width:70%;margin-top:14px}.mm th{text-align:left;font-weight:500;color:var(--mute);padding:9px 0;border-bottom:1px solid var(--line);width:45%}.mm td{padding:9px 0;border-bottom:1px solid var(--line);font-weight:600}
+.facts p{font-size:11pt;line-height:1.6}
+
+@media print{
+  @page{size:letter;margin:0}
+  body{background:#fff}
+  .app{display:block;height:auto}
+  .bar,.ed,.zoom,.toast{display:none!important}
+  .pv{overflow:visible;padding:0}
+  #report{zoom:1!important}
+  .page{margin:0;box-shadow:none;page-break-after:always;break-after:page}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}.ed{max-height:45vh}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis</span>
+    <div id="sync"></div>
+    <button type="button" data-act="new">New</button>
+    <button type="button" data-act="open">Open</button>
+    <button type="button" data-act="import">Import MLS export</button>
+    <button type="button" class="pri" data-act="print">Print / Save PDF</button>
+  </div>
+  <aside class="ed" id="ed"></aside>
+  <main class="pv" id="pv">
+    <div class="zoom"><button type="button" data-zoom="-1">−</button><button type="button" data-zoom="0" id="zl">80%</button><button type="button" data-zoom="1">+</button></div>
+    <div id="report"></div>
+  </main>
+</div>
+<input type="file" id="csvIn" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden>
+<input type="file" id="photoIn" accept="image/*" hidden>
+
+<script>
+{
+/* =====================================================================
+   SETTINGS
+   ===================================================================== */
+const APP_REDIRECT_URI='https://bgoheen.github.io/cma';   // must be registered in Azure
+const CLIENT_ID='89d0320b-597e-4405-8ccd-7beeb8e25566';   // same app registration as the order tracker and hub
+const CMA_FOLDER='RealEstateHub/CMA';                      // OneDrive folder for saved CMAs
+const LOCAL_KEY='cma_current_v1';
+
+const AGENT={name:'Ben Goheen',title:'Realtor',brokerage:'Anderson Realty',phone:'651-983-4040',email:'ben@andersonrealtymn.com',
+  quote:'Good decisions start with good information.',
+  bio:"Ben Goheen is a Realtor with Anderson Realty and has spent more than 25 years as a Twin Cities appraiser. He brings an appraiser's eye for value and a low-pressure, straightforward approach to helping clients buy and sell."};
+
+const DEFAULT_RATES={gla:100,bsmt:50,garage:10000,bath:0,bed:0,lot:0};
+const DISCLAIMER='This market analysis is not an appraisal. It is an opinion of likely market price based on MLS data, prepared to help you make an informed decision. Information from NorthstarMLS is deemed reliable but not guaranteed.';
+const PRICING_FACTS=[
+ "There are certain factors that are within our control and some factors beyond our control when it comes to setting the price. Those factors within our control are: the appearance of the property, how aggressively we market the property and the price. Factors outside our control are: location of property, size and local amenities. It's important to accept those factors that are beyond our control and focus on the pricing and preparation.",
+ "A property priced at market value will attract more buyers than a home priced above market value. Consider that a competitively priced property will also attract a greater number of potential buyers and increase your opportunity for a quick sale."];
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(/[$,\s]/g,''));return isFinite(n)?n:null};
+const money=(v,sign)=>{if(v==null||!isFinite(v))return '';const s='$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+  if(sign)return v>0?'+'+s:v<0?'−'+s:'$0';return (v<0?'−':'')+s};
+const r100=v=>Math.round(v/100)*100;
+const fmtN=v=>v==null?'':Number(v).toLocaleString('en-US');
+const newId=()=>Math.random().toString(36).slice(2,10);
+const todayUS=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+d.getFullYear()};
+const isoToUS=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[2]}/${m[3]}/${m[1]}`:(s||'')};
+const usToTime=s=>{const m=String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],m[1]-1,+m[2]).getTime():0};
+const WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const word=n=>WORDS[n]||String(n);
+const STATUS_LABEL={Closed:'Sold',Pending:'Pending',Active:'Active'};
+const pill=s=>`<span class="pill ${s.toLowerCase()}">${STATUS_LABEL[s]}</span>`;
+const HOUSE='<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M30 74V40l30-24 30 24v34z" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M52 74V56h16v18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+const photo=(p,cls='')=>`<div class="photo ${cls}">${HOUSE}${p&&p.photo?`<img src="${p.photo}" alt="">`:''}</div>`;
+function miles(a,b,c,d){const r=x=>x*Math.PI/180;const h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 3958.8*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))}
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2600)}
+
+/* =====================================================================
+   MLS IMPORT
+   ===================================================================== */
+function parseDelimited(text){
+  const first=text.split(/\r?\n/)[0]||'';const d=first.includes('\t')?'\t':',';
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x!==''))rows.push(row);
+  const head=rows.shift().map(h=>h.trim().replace(/\s+/g,' '));
+  return rows.map(r=>{const o={};head.forEach((h,i)=>{if(!(h in o)||o[h]==='')o[h]=(r[i]??'').trim()});return o});
+}
+const SUFFIX={Street:'St',Avenue:'Ave',Road:'Rd',Drive:'Dr',Lane:'Ln',Court:'Ct',Place:'Pl',Boulevard:'Blvd',Circle:'Cir',Parkway:'Pkwy',Terrace:'Ter',Trail:'Trl',Highway:'Hwy',Point:'Pt',Square:'Sq'};
+const STORIES={'One':'One story','Two':'Two story','One and One Half':'1.5 story','Three':'Three story','Two and One Half':'2.5 story'};
+function rowToProp(r){
+  const g=k=>r[k]??'';
+  const addr=[g('Street Number'),g('Street Dir Prefix'),g('Street Name'),SUFFIX[g('Street Suffix')]||g('Street Suffix'),g('Street Dir Suffix'),g('Unit Number')?'#'+g('Unit Number'):''].filter(Boolean).join(' ');
+  const st=g('Status');const status=/closed|sold/i.test(st)?'Closed':/pend|contingent|contract/i.test(st)?'Pending':'Active';
+  const date=status==='Closed'?g('Close Date'):status==='Pending'?(g('Pending Date')||g('List Date')):g('List Date');
+  const baths=(num(g('Bathrooms Full'))||0)+(num(g('Bathrooms Three Quarter'))||0)+0.5*(num(g('Bathrooms 1/2'))||0);
+  const city=g('City').replace(/\b\w/g,c=>c.toUpperCase());const state=/minnesota/i.test(g('State'))?'MN':g('State');
+  return {id:newId(),mls:g('Listing ID'),addr,city:[city,[state,g('Zip Code')].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+    hood:g('Neighborhood'),status,list:num(g('List Price')),sale:status==='Closed'?num(g('Close Price')):null,
+    date:isoToUS(date),listDate:isoToUS(g('List Date')),dom:num(g('DOM')),cdom:num(g('CDOM')),concession:num(g('Seller Contribution'))||0,
+    style:STORIES[g('Stories Type')]||g('Stories Type')||g('Style'),built:num(g('Year Built')),beds:num(g('Bedrooms')),baths,
+    gla:num(g('Above Grade Finished Sqft')),bsmt:num(g('Below Grade Finished Sqft'))||0,garage:num(g('Garage Stalls'))||0,
+    lotAc:num(g('Acres')),lotSf:num(g('Lot Size Sqft')),lat:num(g('Latitude')),lon:num(g('Longitude')),
+    remarks:g('Public Remarks'),photo:'',include:true,ov:{},otherLabel:'',otherAmt:null};
+}
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+function blankCma(){return {id:newId(),file:'',mode:'buyer',client:'',prepared:todayUS(),subjectId:null,props:[],
+  rates:{...DEFAULT_RATES},concessions:false,floor:10000,likely:null,rangeLo:null,rangeHi:null,
+  pages:{pricingFacts:false,listingSummary:true},text:{home:'',card2:'',offer:'',how:''},updated:null}}
+let cma=blankCma();
+const subject=()=>cma.props.find(p=>p.id===cma.subjectId)||null;
+
+/* =====================================================================
+   CALCULATIONS
+   ===================================================================== */
+const FEAT=[['gla','Above-grade sq ft'],['bsmt','Basement finish'],['garage','Garage'],['bath','Baths'],['bed','Bedrooms'],['lot','Lot'],['conc','Seller-paid costs']];
+function calc(){
+  const s=subject();if(!s)return null;const R=cma.rates;
+  const order={Closed:0,Pending:1,Active:2};
+  const comps=cma.props.filter(p=>p.id!==s.id&&p.include)
+    .sort((a,b)=>order[a.status]-order[b.status]||usToTime(b.date)-usToTime(a.date));
+  comps.forEach((c,i)=>{
+    c.n=i+1;
+    const auto={gla:r100(((s.gla||0)-(c.gla||0))*R.gla),bsmt:r100(((s.bsmt||0)-(c.bsmt||0))*R.bsmt),garage:r100(((s.garage||0)-(c.garage||0))*R.garage),
+      bath:r100(((s.baths||0)-(c.baths||0))*R.bath),bed:r100(((s.beds||0)-(c.beds||0))*R.bed),
+      lot:R.lot&&s.lotSf&&c.lotSf?r100((s.lotSf-c.lotSf)*R.lot):0,conc:cma.concessions&&c.status==='Closed'?-r100(c.concession||0):0};
+    c.auto=auto;c.a={};FEAT.forEach(([k])=>{c.a[k]=c.ov&&c.ov[k]!=null?c.ov[k]:auto[k]});
+    c.a.other=c.otherAmt||0;
+    c.tot=Object.values(c.a).reduce((x,y)=>x+y,0);c.gross=Object.values(c.a).reduce((x,y)=>x+Math.abs(y),0);
+    c.base=c.status==='Closed'?(c.sale||c.list||0):(c.list||0);c.adj=c.base+c.tot;
+    c.dist=s.lat!=null&&c.lat!=null?miles(s.lat,s.lon,c.lat,c.lon):null;
+    c.w=c.status==='Closed'?1/(c.gross+(cma.floor||0)||1):0;
+  });
+  const closed=comps.filter(c=>c.status==='Closed');
+  let pool=closed;
+  if(!closed.length){pool=comps;comps.forEach(c=>c.w=1/(c.gross+(cma.floor||0)||1))}
+  const ws=pool.reduce((x,c)=>x+c.w,0)||1;comps.forEach(c=>c.wp=c.w/ws*100);
+  const wavg=pool.reduce((x,c)=>x+c.adj*c.w,0)/ws;
+  const autoLikely=pool.length?Math.round(wavg/500)*500:null;
+  const likely=cma.likely??autoLikely;
+  const sorted=pool.map(c=>c.adj).sort((a,b)=>a-b);
+  let lo,hi;
+  if(sorted.length>=4){lo=sorted[1];hi=sorted[sorted.length-2]}
+  else if(sorted.length>=2){lo=sorted[0];hi=sorted[sorted.length-1]}
+  else{lo=likely*0.97;hi=likely*1.03}
+  const autoLo=Math.round(lo/1000)*1000,autoHi=Math.round(hi/1000)*1000;
+  const rangeLo=cma.rangeLo??autoLo,rangeHi=cma.rangeHi??autoHi;
+  const sl=closed.filter(c=>c.list&&c.sale).map(c=>c.sale/c.list*100);
+  const avgSl=sl.length?sl.reduce((a,b)=>a+b,0)/sl.length:null;
+  const avgDom=closed.length?closed.reduce((a,c)=>a+(c.dom||0),0)/closed.length:null;
+  const over=closed.filter(c=>c.sale>c.list).length;
+  const atOrOver=closed.filter(c=>c.sale>=c.list).length;
+  const maxDist=Math.max(0,...comps.map(c=>c.dist||0));
+  return {s,comps,closed,wavg,autoLikely,likely,autoLo,autoHi,rangeLo,rangeHi,avgSl,avgDom,over,atOrOver,maxDist,fallback:!closed.length};
+}
+
+/* =====================================================================
+   WORDING
+   ===================================================================== */
+function distPhrase(d){if(d<=0.25)return 'a quarter mile';if(d<=0.5)return 'half a mile';if(d<=0.67)return 'two thirds of a mile';if(d<=0.75)return 'three quarters of a mile';if(d<=1)return 'a mile';return (Math.ceil(d*2)/2)+' miles'}
+const bathTxt=b=>(b%1?b.toFixed(1):b)+' bath'+(b===1?'':'s');
+function autoHome(s){return `${s.style||'Home'} built in ${s.built||'(year)'}, ${fmtN(s.gla)} sq ft, ${word(s.beds)} bedrooms, ${bathTxt(s.baths||0)}, ${s.garage?s.garage+'-car garage':'no garage'}${s.bsmt?', '+fmtN(s.bsmt)+' sq ft finished basement':''}.`}
+function autoCard2(k){const s=k.s;
+  if(cma.mode==='buyer'){
+    if(s.cdom!=null&&s.dom!=null&&s.cdom>s.dom+7)return ['Time on the market',`Listed ${s.listDate||s.date}, but it shows ${s.cdom} cumulative days on market, which means it was listed before. Worth asking about its history.`];
+    return ['Time on the market',`Listed ${s.listDate||s.date}${s.dom!=null?` and on the market ${s.dom} day${s.dom===1?'':'s'}`:''}.`];
+  }
+  const sp=k.closed.map(c=>c.sale);
+  return ['Recent sales',sp.length?`The ${word(sp.length)} sold homes closed between ${money(Math.min(...sp))} and ${money(Math.max(...sp))}.`:'No closed sales are in this analysis.'];
+}
+function sellersText(k){const n=k.closed.length;if(!n)return 'No closed sales are in this analysis.';
+  const tail=`at ${k.avgSl.toFixed(1)}% of list price on average, in about ${Math.round(k.avgDom)} days.`;
+  if(k.over===n)return `Every recent nearby sale closed above asking, ${tail}`;
+  if(k.atOrOver===n)return `Every recent nearby sale closed at or above asking, ${tail}`;
+  if(k.over)return `${word(k.over).replace(/^./,c=>c.toUpperCase())} of ${word(n)} recent nearby sales closed above asking. Homes sold ${tail}`;
+  return `Recent nearby sales closed ${tail}`;
+}
+function featList(k){const used=FEAT.filter(([f])=>k.comps.some(c=>c.a[f])).map(([f])=>({gla:'size',bsmt:'basement finish',garage:'garage',bath:'baths',bed:'bedrooms',lot:'lot size',conc:'seller-paid costs'}[f]));
+  if(!used.length)return '';if(used.length===1)return used[0];return used.slice(0,-1).join(', ')+' and '+used[used.length-1]}
+function autoHow(k){const s=k.s;const n=k.comps.length;const sameBeds=k.comps.every(c=>c.beds===s.beds);
+  const np=k.comps.filter(c=>c.status!=='Closed').length;
+  let t=`I compared this home with ${word(n)} similar ${sameBeds&&s.beds?word(s.beds)+'-bedroom ':''}homes within about ${distPhrase(k.maxDist)}. `;
+  const f=featList(k);t+=`Each one was adjusted for the ways it differs${f?', mainly '+f:''}, so they can be compared on equal terms. `;
+  if(k.fallback)t+='None of them have sold yet, so the likely price is a weighted average of their asking prices, with the closest matches counting the most.';
+  else{t+='The likely price is a weighted average of the sold homes, and the ones that needed the smallest adjustments count the most because they are the closest match.';
+    if(np)t+=` ${np===1?'The pending or active home is':'Pending and active homes are'} shown for context and carr${np===1?'ies':'y'} no weight, since ${np===1?'its final sale price is':'their final sale prices are'} not known yet.`}
+  return t;
+}
+function compare(k){const L=k.s.list;if(!L||cma.mode!=='buyer')return null;const g=(k.likely-L)/L;
+  if(Math.abs(g)<0.015)return 'right around';if(g>0.05)return 'above';if(g>0)return 'a little above';if(g<-0.05)return 'below';return 'a little below'}
+function headline(k){if(cma.mode==='seller')return `Comparable sales point to a sale price of about ${money(k.likely)}`;
+  const c=compare(k);return c?`Comparable sales point to about ${money(k.likely)}, ${c} the ${money(k.s.list)} asking price`:`Comparable sales point to about ${money(k.likely)}`}
+function marketHead(k){const n=k.closed.length;if(!n)return 'Market activity';
+  let t=k.atOrOver===n?'Nearby homes are selling at or above asking':k.avgSl>=100?'Nearby homes are selling near or above asking':`Nearby homes are selling for about ${k.avgSl.toFixed(0)}% of asking`;
+  if(k.avgDom<=21)t+=', usually within three weeks';else if(k.avgDom<=45)t+=', usually within six weeks';return t}
+function autoOffer(k){const s=k.s;
+  if(cma.mode==='seller'){let t='Pricing within the suggested range should draw the most buyers in the first weeks on the market, when interest is highest.';
+    if(k.avgSl>=100)t+=' Recent sales have closed at or above asking, so a price in the range is likely to hold.';return t}
+  const c=compare(k);let t='';
+  if(c==='above'||c==='a little above')t=`The asking price sits below what similar homes have sold for once they are adjusted to match this one${k.closed.length&&k.over>k.closed.length/2?', and most recent sales closed over list. Expect other buyers to see the same thing.':'.'}`;
+  else if(c==='below'||c==='a little below')t='The asking price is above what similar homes have sold for once they are adjusted to match this one. That can leave room to negotiate.';
+  else t='The asking price is in line with what similar homes have sold for once they are adjusted to match this one.';
+  if(s.cdom!=null&&s.dom!=null&&s.cdom>s.dom+7)t+=' The longer total time on the market is worth understanding before we write an offer.';
+  return t}
+
+/* =====================================================================
+   REPORT
+   ===================================================================== */
+let leafletMap=null,mapBounds=null;
+function renderReport(){
+  const k=calc();const el=$('#report');
+  if(leafletMap){leafletMap.remove();leafletMap=null}
+  if(!k){el.innerHTML=`<section class="page"><div class="empty" style="padding-top:3in"><h3 style="color:var(--navy)">No CMA loaded</h3><p>Import an MLS export, or open a saved CMA.</p></div></section>`;return}
+  const s=k.s,T=cma.text,buyer=cma.mode==='buyer',pages=[];
+  const runhead=t=>`<header class="rh"><img src="img/logo-navy.png" alt="Anderson Realty"><span>${t}</span></header>`;
+
+  // cover
+  const f1=buyer?[['List price',money(s.list)],['Comparable sales point to',`${money(k.rangeLo)} to ${money(k.rangeHi)}`]]
+                :[['Suggested price range',`${money(k.rangeLo)} to ${money(k.rangeHi)}`],['Likely sale price',money(k.likely)]];
+  pages.push({cls:'cover',html:`<div class="cv-top"><img src="img/logo-white.png" alt="Anderson Realty"></div>${photo(s,'cv-photo')}
+   <div class="cv-body"><p class="ttl">Market Analysis</p><h1>${esc(s.addr)}</h1><p class="city">${esc(s.city)}</p>${cma.client?`<p class="for">Prepared for ${esc(cma.client)}</p>`:''}
+   <div class="cv-facts">${f1.map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('')}<div><small>Prepared</small><b class="sm">${esc(cma.prepared)}</b></div></div></div>
+   <div class="cv-foot"><img src="img/ben.jpg" alt=""><div><b>${AGENT.name}</b>, ${AGENT.title} · ${AGENT.brokerage}<br>${AGENT.phone} · ${AGENT.email}</div></div>`});
+
+  // summary
+  const vals=[...k.comps.map(c=>c.adj),k.rangeLo,k.rangeHi,k.likely].concat(buyer&&s.list?[s.list]:[]);
+  const span=Math.max(...vals)-Math.min(...vals)||k.likely*0.1;
+  const lo=Math.min(...vals)-span*0.08,hi=Math.max(...vals)+span*0.08;
+  const X=v=>((v-lo)/(hi-lo)*100).toFixed(2);
+  const step=[5000,10000,20000,25000,50000,100000].find(x=>(hi-lo)/x<=7)||200000;
+  let ticks='';for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)ticks+=`<span style="left:${X(v)}%">$${v>=1e6?(v/1e6).toFixed(2)+'M':Math.round(v/1000)+'k'}</span>`;
+  const dots=[...k.comps].sort((a,b)=>a.adj-b.adj).map(c=>`<div class="dot ${c.status.toLowerCase()}" style="left:${X(c.adj)}%"><i>${c.n}</i></div>`).join('');
+  const hero=buyer?[['List price',money(s.list),''],['Likely market price',money(k.likely),'k'],['Range from recent sales',`${money(k.rangeLo)} to ${money(k.rangeHi)}`,'']]
+                  :[['Likely sale price',money(k.likely),'k'],['Suggested price range',`${money(k.rangeLo)} to ${money(k.rangeHi)}`,''],['Average days to sell',k.avgDom!=null?Math.round(k.avgDom)+' days':'','']];
+  const c2=autoCard2(k);const statuses=['Closed','Pending','Active'].filter(st=>k.comps.some(c=>c.status===st));
+  pages.push({html:runhead('Summary')+`<h1 class="pt">${esc(headline(k))}</h1>
+   <div class="hero" style="grid-template-columns:${buyer?'1fr 1fr 1.5fr':'1fr 1.5fr 1fr'}">${hero.map(([a,b,c])=>`<div class="${c}"><small>${a}</small><b>${b}</b></div>`).join('')}</div>
+   <div class="plot"><div class="band" style="left:${X(k.rangeLo)}%;width:${X(k.rangeHi)-X(k.rangeLo)}%"></div><div class="axis"></div>${dots}
+    ${buyer&&s.list?`<div class="mark list" style="left:${X(s.list)}%"><span>Asking ${money(s.list)}</span></div>`:''}
+    <div class="mark" style="left:${X(k.likely)}%"><span>${money(k.likely)}</span></div><div class="ticks">${ticks}</div></div>
+   <p class="cap">${statuses.map(st=>`<span class="key ${st.toLowerCase()}"></span>${STATUS_LABEL[st]} `).join('')}· Each dot is a comparable home after adjusting it to match this one. Shaded band: ${buyer?'range from recent sales':'suggested price range'}.</p>
+   <h3>How I got there</h3><p>${esc(T.how||autoHow(k))}</p>
+   <div class="three"><div><h4>The home</h4><p>${esc(T.home||autoHome(s))}</p></div>
+    <div><h4>${esc(c2[0])}</h4><p>${esc(T.card2||c2[1])}</p></div>
+    <div><h4>What sellers are getting</h4><p>${esc(sellersText(k))}</p></div></div>`});
+
+  // map
+  pages.push({html:runhead('Location')+`<h1 class="pt">All ${word(k.comps.length)} comparables are within ${distPhrase(k.maxDist)}</h1><div class="cmap" id="cmap"></div>`,map:true});
+
+  // grids, four per page
+  for(let i=0;i<k.comps.length;i+=4){
+    const sub=k.comps.slice(i,i+4);const pad='<td class="pad"></td>'.repeat(4-sub.length);
+    const row=(label,sv,f,cls='')=>`<tr class="${cls}"><th>${label}</th><td class="s">${sv}</td>${sub.map(c=>`<td>${f(c)}</td>`).join('')}${pad}</tr>`;
+    const adjc=v=>v?`<span class="adj">${money(v,true)}</span>`:'';
+    const showRow=key=>sub.some(c=>c.a[key]);
+    const body=[
+      row('Status',pill(s.status),c=>pill(c.status)),
+      row('Distance','',c=>c.dist!=null?c.dist.toFixed(2)+' mi':''),
+      row('List price',money(s.list),c=>money(c.list)),
+      row('Sale price','',c=>money(c.sale)),
+      row('Date',s.status==='Closed'?'Sold '+esc(s.date):(s.listDate?'Listed '+esc(s.listDate):''),c=>(c.status==='Closed'?'Sold ':c.status==='Pending'?'Pending ':'Listed ')+esc(c.date)),
+      row('Days on market',s.dom??'',c=>c.dom??''),
+      row('Seller-paid costs','',c=>c.status==='Closed'?money(c.concession||0)+adjc(c.a.conc):''),
+      row('Style',esc(s.style),c=>esc(c.style)),
+      row('Year built',s.built??'',c=>c.built??''),
+      row('Bedrooms · baths',`${s.beds??''} bd · ${s.baths??''} ba`,c=>`${c.beds??''} bd · ${c.baths??''} ba${adjc(c.a.bed)}${adjc(c.a.bath)}`),
+      row('Lot',s.lotAc!=null?s.lotAc.toFixed(2)+' ac':'',c=>(c.lotAc!=null?c.lotAc.toFixed(2)+' ac':'')+adjc(c.a.lot)),
+      row('Above-grade sq ft',fmtN(s.gla),c=>fmtN(c.gla)+adjc(c.a.gla)),
+      row('Basement finish',fmtN(s.bsmt)+' sq ft',c=>fmtN(c.bsmt)+' sq ft'+adjc(c.a.bsmt)),
+      row('Garage',s.garage?s.garage+'-car':'None',c=>(c.garage?c.garage+'-car':'None')+adjc(c.a.garage)),
+      sub.some(c=>c.a.other)?row('Other','',c=>c.a.other?esc(c.otherLabel||'Other')+adjc(c.a.other):''):'',
+      row('Total adjustment','',c=>money(c.tot,true),'tot'),
+      row('Adjusted price','',c=>`<b>${money(c.adj)}</b>`,'fin'),
+      row('Weight','',c=>c.wp?Math.round(c.wp)+'%':'None','wt')].join('');
+    const allC=sub.every(c=>c.status==='Closed'),noneC=sub.every(c=>c.status!=='Closed');
+    const title='Side by side: '+(allC?'recent sales':noneC?'current competition':'recent sales and current competition');
+    const heads=sub.map(c=>`<th>${photo(c,'gp')}<span class="num ${c.status.toLowerCase()}">${c.n}</span><br>${esc(c.addr)}</th>`).join('')+'<th class="pad"></th>'.repeat(4-sub.length);
+    const R=cma.rates;const rateTxt=[R.gla&&`${money(R.gla)} per sq ft of above-grade living area`,R.bsmt&&`${money(R.bsmt)} per sq ft of basement finish`,R.garage&&`${money(R.garage)} per garage stall`,R.bath&&`${money(R.bath)} per bath`,R.bed&&`${money(R.bed)} per bedroom`,R.lot&&`${money(R.lot)} per sq ft of lot`,cma.concessions&&'seller-paid costs deducted dollar for dollar'].filter(Boolean);
+    pages.push({html:runhead('Side by side')+`<h1 class="pt">${title}</h1>
+     <table class="grid"><thead><tr><th></th><th class="s">${photo(s,'gp')}This home<br>${esc(s.addr)}</th>${heads}</tr></thead><tbody>${body}</tbody></table>
+     <p class="cap">${rateTxt.length?'Adjustments: '+rateTxt.join(', ')+'. ':''}${k.fallback?'No homes have sold, so asking prices are weighted by how closely each home matches.':'Sold homes are weighted by how closely they match: the smaller the total adjustment, the more weight. Pending and active homes carry no weight since their sale prices are not known yet.'}</p>`});
+  }
+
+  // market + about
+  const cl=k.closed.filter(c=>c.list&&c.sale);const mx=Math.max(1,...cl.map(c=>Math.max(c.list,c.sale)))*1.02;
+  const bars=[...cl].sort((a,b)=>b.sale/b.list-a.sale/a.list).map(c=>`<div class="br"><span>${esc(c.addr)}</span><div class="bt"><i class="lp" style="width:${(c.list/mx*100).toFixed(1)}%"></i><i class="sp" style="width:${(c.sale/mx*100).toFixed(1)}%"></i></div><b>${(c.sale/c.list*100).toFixed(1)}%</b></div>`).join('');
+  const n=k.closed.length;
+  pages.push({html:runhead('The market')+`<h1 class="pt">${esc(marketHead(k))}</h1>
+   ${cl.length?`<div class="bars">${bars}</div><p class="cap"><span class="key lpk"></span>List price <span class="key spk"></span>Sale price · Percent is sale price as a share of list price</p>
+   <div class="stats"><div><small>Average sale price</small><b>${money(k.closed.reduce((a,c)=>a+c.sale,0)/n)}</b></div><div><small>Sale to list price</small><b>${k.avgSl.toFixed(1)}%</b></div><div><small>Average days on market</small><b>${Math.round(k.avgDom)}</b></div><div><small>Sold above asking</small><b>${k.over===n?'All':k.over+' of '+n}</b></div></div>`:'<p>No closed sales are in this analysis.</p>'}
+   <h3>${buyer?'What this means for an offer':'What this means for pricing'}</h3><p>${esc(T.offer||autoOffer(k))}</p>
+   <div class="agent"><img src="img/ben.jpg" alt="${AGENT.name}"><div><p class="q">${esc(AGENT.quote)}</p><p>${esc(AGENT.bio)}</p><p class="sub">${AGENT.phone} · ${AGENT.email}</p></div></div>
+   <p class="disc">${esc(DISCLAIMER)}</p>`});
+
+  if(cma.pages.pricingFacts)pages.push({html:runhead('Appendix')+`<h1 class="pt">General facts about pricing</h1><div class="facts">${PRICING_FACTS.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`});
+  if(cma.pages.listingSummary){
+    const all=k.comps,rng=(a,f=money)=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?(Math.min(...a)===Math.max(...a)?f(a[0]):`${f(Math.min(...a))} to ${f(Math.max(...a))}`):''};
+    pages.push({html:runhead('Appendix')+`<h1 class="pt">Listing summary</h1><p>The comparable homes in this report fall within these ranges.</p><table class="mm"><tbody>
+     <tr><th>List price</th><td>${rng(all.map(c=>c.list))}</td></tr><tr><th>Sale price</th><td>${rng(k.closed.map(c=>c.sale))}</td></tr>
+     <tr><th>Bedrooms</th><td>${rng(all.map(c=>c.beds),String)}</td></tr><tr><th>Baths</th><td>${rng(all.map(c=>c.baths),String)}</td></tr>
+     <tr><th>Above-grade sq ft</th><td>${rng(all.map(c=>c.gla),fmtN)}</td></tr><tr><th>Sale price per sq ft</th><td>${rng(k.closed.filter(c=>c.gla).map(c=>c.sale/c.gla))}</td></tr>
+     <tr><th>Year built</th><td>${rng(all.map(c=>c.built),String)}</td></tr><tr><th>Days on market</th><td>${rng(all.map(c=>c.dom),String)}</td></tr></tbody></table>`});
+  }
+  const total=pages.length;
+  el.innerHTML=pages.map((p,i)=>`<section class="page ${p.cls||''}">${p.html}${i?`<footer class="pf"><span>${esc(s.addr)}</span><span>${cma.client?'Prepared for '+esc(cma.client)+' by ':'Prepared by '}${AGENT.name}, ${AGENT.brokerage}</span><span>${i+1} of ${total}</span></footer>`:''}</section>`).join('');
+  drawMap(k);
+}
+function drawMap(k){
+  const box=$('#cmap');if(!box||!window.L)return;const s=k.s;
+  const pts=[s,...k.comps].filter(p=>p.lat!=null&&p.lon!=null);if(!pts.length)return;
+  leafletMap=L.map(box,{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,zoomSnap:0.25});
+  leafletMap.attributionControl.setPrefix('');
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(leafletMap);
+  k.comps.forEach(c=>{if(c.lat!=null&&s.lat!=null)L.polyline([[s.lat,s.lon],[c.lat,c.lon]],{color:'#D2553C',weight:1.2,dashArray:'3 5',opacity:.7}).addTo(leafletMap)});
+  mapBounds=L.latLngBounds(pts.map(p=>[p.lat,p.lon]));
+  leafletMap.fitBounds(mapBounds,{padding:[70,70],maxZoom:17});
+  // place each address label on the side with the fewest collisions
+  const placed=[],boxes=[];const pt=p=>leafletMap.latLngToContainerPoint([p.lat,p.lon]);
+  if(s.lat!=null){const q=pt(s);boxes.push({x:q.x-16,y:q.y-16,w:32,h:32});pts.filter(p=>p!==s).forEach(p=>{const r=pt(p);boxes.push({x:r.x-13,y:r.y-13,w:26,h:26})})}
+  const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  const place=(p,r)=>{const q=pt(p);const w=String(p.addr).length*6+14,h=17;
+    const cands=[[r+4,-8,'r'],[-r-4-w,-8,'l'],[r+2,-26,'r'],[r+2,10,'r'],[-r-2-w,-26,'l'],[-r-2-w,10,'l']];
+    let best=cands[0],bestN=1e9;for(const c of cands){const b={x:q.x+c[0],y:q.y+c[1],w,h};const n=boxes.filter(o=>hit(b,o)).length+placed.filter(o=>hit(b,o)).length*2;if(n<bestN){best=c;bestN=n}}
+    placed.push({x:q.x+best[0],y:q.y+best[1],w,h});return `left:${best[0]+r}px;top:${best[1]+r}px`};
+  const sStyle=s.lat!=null?place(s,16):'';
+  k.comps.forEach(c=>{if(c.lat==null)return;const st=place(c,13);
+    L.marker([c.lat,c.lon],{icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],html:`<div class="pinw"><div class="pin ${c.status.toLowerCase()}">${c.n}</div><span class="plbl" style="${st}">${esc(c.addr)}</span></div>`})}).addTo(leafletMap)});
+  if(s.lat!=null)L.marker([s.lat,s.lon],{zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[32,32],iconAnchor:[16,16],html:`<div class="pinw"><div class="pin subj"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M1 14V7l7-6 7 6v7z" fill="#fff"/></svg></div><span class="plbl s" style="${sStyle}">${esc(s.addr)}</span></div>`})}).addTo(leafletMap);
+}
+
+/* =====================================================================
+   EDITOR
+   ===================================================================== */
+const inp=(path,label,type='text',ph='',w=false)=>{const v=getPath(path);
+  return `<label${w?' class="w"':''}>${label}<input data-k="${path}" data-t="${type}" value="${esc(v==null?'':type==='money'?Math.round(v).toLocaleString('en-US'):v)}" placeholder="${esc(ph)}"${type!=='text'?' inputmode="decimal"':''}></label>`};
+function getPath(p){const parts=p.split('.');let o=cma;
+  if(parts[0]==='p'){o=cma.props.find(x=>x.id===parts[1]);parts.splice(0,2)}
+  for(const k of parts){if(o==null)return null;o=o[k]}return o}
+function setPath(p,v){const parts=p.split('.');let o=cma;
+  if(parts[0]==='p'){o=cma.props.find(x=>x.id===parts[1]);parts.splice(0,2)}
+  const last=parts.pop();for(const k of parts){if(o[k]==null)o[k]={};o=o[k]}o[last]=v}
+
+function renderEditor(){
+  const ed=$('#ed');const s=subject();
+  if(!cma.props.length){ed.innerHTML=`<div class="empty"><p><b>Start a market analysis</b></p><p>Export your subject and comparables from the MLS with the CMA export, then import the file here.</p><p><button type="button" data-act="import">Import MLS export</button></p><p style="margin-top:14px"><button type="button" class="btn sec" data-act="open">Open a saved CMA</button></p></div>`;return}
+  const k=calc();
+  const opts=cma.props.map(p=>`<option value="${p.id}"${p.id===cma.subjectId?' selected':''}>${esc(p.addr)} (${STATUS_LABEL[p.status]})</option>`).join('');
+  let h=`<div class="seg"><button type="button" data-mode="buyer" class="${cma.mode==='buyer'?'on':''}">Buyer</button><button type="button" data-mode="seller" class="${cma.mode==='seller'?'on':''}">Seller</button></div>
+  <details open><summary>Report</summary><div class="bd"><div class="f">
+   <label class="w">This home (subject)<select data-subject>${opts}</select></label>
+   ${inp('client','Prepared for','text','Client name')}${inp('prepared','Prepared','text','MM/DD/YYYY')}
+  </div></div></details>`;
+
+  h+=`<details open><summary>Price conclusion</summary><div class="bd"><div class="f">
+   ${inp('likely','Likely price','money',k?money(k.autoLikely):'')}<label>Weighted average<input disabled value="${k?money(k.wavg):''}"></label>
+   ${inp('rangeLo','Range low','money',k?money(k.autoLo):'')}${inp('rangeHi','Range high','money',k?money(k.autoHi):'')}
+   ${inp('floor','Weight floor','money','10,000')}
+  </div><p class="hint">Leave the price and range blank to use the calculated figures shown in gray. Sold comps are weighted by 1 ÷ (total adjustment, ignoring plus or minus, + the floor). The floor keeps a comp with a tiny adjustment from taking over.</p></div></details>`;
+
+  h+=`<details><summary>Adjustment rates</summary><div class="bd"><div class="f">
+   ${inp('rates.gla','Above-grade, $ per sq ft','money')}${inp('rates.bsmt','Basement finish, $ per sq ft','money')}
+   ${inp('rates.garage','Garage, $ per stall','money')}${inp('rates.bath','Bath, $ each','money')}
+   ${inp('rates.bed','Bedroom, $ each','money')}${inp('rates.lot','Lot, $ per sq ft','money')}
+  </div><label class="chk"><input type="checkbox" data-chk="concessions"${cma.concessions?' checked':''}>Deduct seller-paid costs dollar for dollar</label>
+  <p class="hint">Set a rate to 0 to skip that adjustment. Adjustments round to the nearest $100. Any single adjustment can be overridden in the comp's own section.</p></div></details>`;
+
+  h+=`<details><summary>Wording</summary><div class="bd"><div class="f">
+   <label class="w">How I got there<textarea data-k="text.how" placeholder="${esc(k?autoHow(k):'')}">${esc(cma.text.how)}</textarea></label>
+   <label class="w">The home<textarea data-k="text.home" placeholder="${esc(s?autoHome(s):'')}">${esc(cma.text.home)}</textarea></label>
+   <label class="w">${esc(k?autoCard2(k)[0]:'Second box')}<textarea data-k="text.card2" placeholder="${esc(k?autoCard2(k)[1]:'')}">${esc(cma.text.card2)}</textarea></label>
+   <label class="w">${cma.mode==='buyer'?'What this means for an offer':'What this means for pricing'}<textarea data-k="text.offer" placeholder="${esc(k?autoOffer(k):'')}">${esc(cma.text.offer)}</textarea></label>
+  </div><p class="hint">Gray text is written automatically from the numbers. Type in a box to replace it.</p></div></details>`;
+
+  h+=`<details><summary>Optional pages</summary><div class="bd">
+   <label class="chk"><input type="checkbox" data-chk="pages.pricingFacts"${cma.pages.pricingFacts?' checked':''}>General facts about pricing</label>
+   <label class="chk"><input type="checkbox" data-chk="pages.listingSummary"${cma.pages.listingSummary?' checked':''}>Listing summary</label></div></details>`;
+
+  const ordered=[s,...(k?k.comps:[]),...cma.props.filter(p=>p!==s&&!(k&&k.comps.includes(p)))].filter(Boolean);
+  h+=`<p class="sub2">HOMES</p>`;
+  ordered.forEach(p=>{
+    const isS=p===s,c=k&&k.comps.includes(p)?p:null;
+    const badge=isS?'<span class="n subj">S</span>':c?`<span class="n ${p.status.toLowerCase()}">${c.n}</span>`:'<span class="n off">·</span>';
+    const P=`p.${p.id}.`;
+    h+=`<details class="prop" data-prop="${p.id}"><summary>${badge}${esc(p.addr)}<small>${isS?'This home':c?money(c.adj)+' adjusted':'Not used'}</small></summary><div class="bd">
+     ${isS?'':`<label class="chk"><input type="checkbox" data-inc="${p.id}"${p.include?' checked':''}>Use as a comparable</label>`}
+     <div class="drop" data-photo="${p.id}" tabindex="0">${p.photo?`<img src="${p.photo}" alt=""><button type="button" class="x" data-rmphoto="${p.id}">Remove</button>`:'Drop a photo here, click to choose,<br>or click and paste'}</div>
+     <div class="f">${inp(P+'addr','Address','text','',true)}${inp(P+'city','City, state, zip','text','',true)}
+      <label>Status<select data-k="${P}status">${['Closed','Pending','Active'].map(x=>`<option value="${x}"${p.status===x?' selected':''}>${STATUS_LABEL[x]}</option>`).join('')}</select></label>
+      ${inp(P+'date','Date (sold, pending or listed)','text','MM/DD/YYYY')}
+      ${inp(P+'list','List price','money')}${inp(P+'sale','Sale price','money')}
+      ${inp(P+'dom','Days on market','num')}${inp(P+'concession','Seller-paid costs','money')}
+      ${inp(P+'style','Style')}${inp(P+'built','Year built','num')}
+      ${inp(P+'beds','Bedrooms','num')}${inp(P+'baths','Baths','num')}
+      ${inp(P+'gla','Above-grade sq ft','num')}${inp(P+'bsmt','Basement finish sq ft','num')}
+      ${inp(P+'garage','Garage stalls','num')}${inp(P+'lotAc','Lot, acres','num')}
+      ${isS?inp(P+'listDate','List date','text','MM/DD/YYYY')+inp(P+'cdom','Cumulative days on market','num'):''}
+     </div>
+     ${c?`<p class="sub2">ADJUSTMENT OVERRIDES</p><div class="f">${FEAT.map(([f,l])=>`<label>${l}<input data-k="${P}ov.${f}" data-t="signed" data-ph="${p.id}:${f}" value="${p.ov&&p.ov[f]!=null?p.ov[f]:''}" placeholder="${money(c.auto[f],true)}" inputmode="decimal"></label>`).join('')}
+       ${inp(P+'otherLabel','Other adjustment, label','text','e.g. condition')}<label>Other, amount<input data-k="${P}otherAmt" data-t="signed" value="${p.otherAmt??''}" placeholder="$0" inputmode="decimal"></label></div>
+       <p class="hint">Blank uses the calculated amount in gray. Use a minus sign for a downward adjustment.</p>`:''}
+     ${p.remarks?`<p class="sub2">MLS REMARKS</p><p class="hint" style="margin:0">${esc(p.remarks)}</p>`:''}
+    </div></details>`;
+  });
+  h+=`<div class="rowbtns"><button type="button" class="btn sec" data-act="addhome">Add a home by hand</button><button type="button" class="btn sec" data-act="import">Import more from MLS</button></div>`;
+  const openSet=new Set([...ed.querySelectorAll('details[open]')].map(d=>d.dataset.prop||d.querySelector('summary').textContent));
+  const first=!ed.querySelector('details');
+  const st=ed.scrollTop;ed.innerHTML=h;
+  if(!first)ed.querySelectorAll('details').forEach(d=>{d.open=openSet.has(d.dataset.prop||d.querySelector('summary').textContent)});
+  ed.scrollTop=st;
+}
+function refreshPlaceholders(){const k=calc();if(!k)return;
+  document.querySelectorAll('[data-ph]').forEach(i=>{const [id,f]=i.dataset.ph.split(':');const c=k.comps.find(x=>x.id===id);if(c)i.placeholder=money(c.auto[f],true)});
+  const map={likely:k.autoLikely,rangeLo:k.autoLo,rangeHi:k.autoHi};
+  Object.entries(map).forEach(([key,v])=>{const i=document.querySelector(`[data-k="${key}"]`);if(i)i.placeholder=money(v)});
+  document.querySelectorAll('.prop').forEach(d=>{const c=k.comps.find(x=>x.id===d.dataset.prop);const sm=d.querySelector('summary small');if(c&&sm)sm.textContent=money(c.adj)+' adjusted'});
+  const wa=[...document.querySelectorAll('.ed input[disabled]')][0];if(wa)wa.value=money(k.wavg);
+  [['text.how',autoHow(k)],['text.home',autoHome(k.s)],['text.card2',autoCard2(k)[1]],['text.offer',autoOffer(k)]].forEach(([key,v])=>{const t=document.querySelector(`[data-k="${key}"]`);if(t)t.placeholder=v});
+}
+
+let rTimer=null;
+function changed(structural){persist();if(structural)renderEditor();clearTimeout(rTimer);rTimer=setTimeout(()=>{renderReport();if(!structural)refreshPlaceholders()},structural?0:300)}
+
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.k)return;
+  const ty=t.dataset.t;let v=t.value;
+  if(ty==='money'||ty==='num')v=num(v);
+  else if(ty==='signed'){v=v.trim()===''?null:num(v.replace(/[−–]/g,'-'))}
+  setPath(t.dataset.k,v);changed(t.tagName==='SELECT')});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.subject!==undefined){cma.subjectId=t.value;const p=subject();if(p)p.include=true;if(!cma.file)cma.file=fileName();changed(true)}
+  else if(t.dataset.chk){setPath(t.dataset.chk,t.checked);changed(true)}
+  else if(t.dataset.inc){const p=cma.props.find(x=>x.id===t.dataset.inc);p.include=t.checked;changed(true)}
+  else if(t.tagName==='SELECT'&&t.dataset.k){changed(true)}
+  else if(t.dataset.k&&(t.dataset.t==='money')){const v=getPath(t.dataset.k);t.value=v==null?'':Math.round(v).toLocaleString('en-US')}});
+
+/* ---------- photos ---------- */
+let photoTarget=null;
+async function setPhoto(id,file){if(!file||!file.type.startsWith('image/'))return;
+  try{const bmp=await createImageBitmap(file);const sc=Math.min(1,1600/bmp.width);const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);const p=cma.props.find(x=>x.id===id);p.photo=cv.toDataURL('image/jpeg',0.8);changed(true)}
+  catch(e){toast("Couldn't read that image")}}
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('[data-photo]');if(d){e.preventDefault();d.classList.add('on')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('[data-photo]');if(d)d.classList.remove('on')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-photo]');if(!d)return;e.preventDefault();d.classList.remove('on');setPhoto(d.dataset.photo,e.dataTransfer.files[0])});
+document.addEventListener('paste',e=>{if(!photoTarget)return;const it=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setPhoto(photoTarget,it.getAsFile())}});
+$('#photoIn').addEventListener('change',e=>{if(photoTarget)setPhoto(photoTarget,e.target.files[0]);e.target.value=''});
+
+/* ---------- clicks ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-photo],.mi');if(!t)return;
+  if(t.dataset.rmphoto){e.stopPropagation();const p=cma.props.find(x=>x.id===t.dataset.rmphoto);p.photo='';changed(true);return}
+  if(t.dataset.photo!==undefined){document.querySelectorAll('.drop.tgt').forEach(x=>x.classList.remove('tgt'));t.classList.add('tgt');
+    if(photoTarget===t.dataset.photo){$('#photoIn').click()}photoTarget=t.dataset.photo;toast('Paste a photo now, or click again to choose a file');return}
+  if(t.dataset.mode){cma.mode=t.dataset.mode;cma.pages.pricingFacts=cma.mode==='seller';changed(true);return}
+  if(t.dataset.zoom!==undefined){setZoom(t.dataset.zoom);return}
+  if(t.dataset.file){openFile(t.dataset.file);return}
+  const a=t.dataset.act;
+  if(a==='import')$('#csvIn').click();
+  else if(a==='print'){if(!subject()){toast('Import or open a CMA first');return}window.print()}
+  else if(a==='new'){cma=blankCma();changed(true);toast('Started a new CMA')}
+  else if(a==='open')openList();
+  else if(a==='signin')signIn();
+  else if(a==='close')t.closest('.modal').remove();
+  else if(a==='addhome'){const p=rowToProp({});p.addr='New home';p.status='Closed';cma.props.push(p);if(!cma.subjectId)cma.subjectId=p.id;changed(true)}
+});
+
+$('#csvIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const rows=parseDelimited(await f.text()).filter(r=>r['Listing ID']||r['Street Name']);
+    if(!rows.length){toast("Didn't find any listings in that file");return}
+    const props=rows.map(rowToProp);const have=new Set(cma.props.map(p=>p.mls).filter(Boolean));
+    const add=props.filter(p=>!p.mls||!have.has(p.mls));cma.props.push(...add);
+    if(!cma.subjectId){const act=add.find(p=>p.status==='Active');cma.subjectId=(act||add[0]).id;cma.file=fileName()}
+    changed(true);toast(`Imported ${add.length} home${add.length===1?'':'s'}. Check that the subject is right.`)}
+  catch(err){console.error(err);toast("Couldn't read that file")}});
+
+let zoom=0.8;
+function setZoom(d){zoom=d==='0'?0.8:Math.min(1.5,Math.max(0.4,zoom+(+d)*0.1));$('#report').style.zoom=zoom;$('#zl').textContent=Math.round(zoom*100)+'%';refit()}
+
+/* =====================================================================
+   SAVING: browser copy plus OneDrive
+   ===================================================================== */
+function fileName(){const s=subject();const d=new Date();const ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return ((s?s.addr:'cma').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+ymd+'.json')}
+function saveLocal(){const j=JSON.stringify(cma);try{localStorage.setItem(LOCAL_KEY,j)}catch(e){try{localStorage.setItem(LOCAL_KEY,JSON.stringify({...cma,props:cma.props.map(p=>({...p,photo:''}))}))}catch(_){}}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LOCAL_KEY)||'null');if(d)cma=Object.assign(blankCma(),d)}catch(e){}}
+
+const sync={signedIn:false,account:null,saving:false,pending:false,error:null,lastSaved:null};
+let msalInstance=null,accessToken=null;
+const loginRequest={scopes:['Files.ReadWrite','User.Read','offline_access']};
+const G='https://graph.microsoft.com/v1.0/me/drive/root:/';
+async function getAccessToken(){const req={...loginRequest,account:sync.account};
+  try{const r=await msalInstance.acquireTokenSilent(req);accessToken=r.accessToken;return accessToken}
+  catch(e){if(e instanceof msal.InteractionRequiredAuthError){await msalInstance.acquireTokenRedirect(req);return null}throw e}}
+async function gfetch(url,opts={}){const go=()=>fetch(url,{...opts,headers:{...(opts.headers||{}),Authorization:'Bearer '+accessToken}});
+  let r=await go();if(r.status===401){await getAccessToken();r=await go()}return r}
+let saveTimer=null;
+function persist(){cma.updated=new Date().toISOString();saveLocal();if(!sync.signedIn||!subject()){renderSync();return}
+  sync.pending=true;renderSync();clearTimeout(saveTimer);saveTimer=setTimeout(flush,1200)}
+async function flush(){
+  if(!sync.signedIn||!subject()){sync.pending=false;renderSync();return}
+  if(sync.saving){clearTimeout(saveTimer);saveTimer=setTimeout(flush,600);return}
+  if(!cma.file)cma.file=fileName();
+  sync.saving=true;sync.pending=false;renderSync();
+  try{const body=JSON.stringify({app:'Market Analysis',version:1,...cma});const path=`${CMA_FOLDER}/${cma.file}`;let r;
+    if(body.length<3.8e6)r=await gfetch(G+encodeURI(path)+':/content',{method:'PUT',headers:{'Content-Type':'application/json'},body});
+    else{const s=await gfetch(G+encodeURI(path)+':/createUploadSession',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'replace'}})});
+      if(!s.ok)throw new Error(s.status);const {uploadUrl}=await s.json();const bytes=new TextEncoder().encode(body);const CH=320*1024*10;
+      for(let i=0;i<bytes.length;i+=CH){const part=bytes.slice(i,i+CH);r=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${i}-${i+part.length-1}/${bytes.length}`},body:part});if(!r.ok&&r.status!==202)throw new Error(r.status)}}
+    if(!r.ok&&r.status!==202)throw new Error(r.status);
+    sync.lastSaved=new Date();sync.error=null}
+  catch(e){sync.error='Not saved to OneDrive yet. Will retry.';sync.pending=true;clearTimeout(saveTimer);saveTimer=setTimeout(flush,8000)}
+  sync.saving=false;renderSync()}
+async function openList(){
+  if(!sync.signedIn){toast('Connect OneDrive to open saved CMAs');return}
+  const m=document.createElement('div');m.className='modal';m.innerHTML='<div><h3>Open a saved CMA</h3><p class="hint">Loading…</p></div>';document.body.appendChild(m);
+  m.addEventListener('click',e=>{if(e.target===m)m.remove()});
+  try{const r=await gfetch(G+encodeURI(CMA_FOLDER)+':/children?$select=name,lastModifiedDateTime,size&$top=500');
+    const items=r.ok?(await r.json()).value.filter(i=>i.name.endsWith('.json')).sort((a,b)=>b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime)):[];
+    m.firstElementChild.innerHTML=`<h3>Open a saved CMA</h3>${items.length?items.map(i=>`<div class="mi" data-file="${esc(i.name)}"><span>${esc(i.name.replace(/-\d{4}-\d{2}-\d{2}\.json$/,'').replace(/-/g,' '))}</span><small>${new Date(i.lastModifiedDateTime).toLocaleDateString('en-US')}</small></div>`).join(''):'<p class="hint">No saved CMAs yet.</p>'}<div class="rowbtns"><button type="button" class="btn sec" data-act="close">Close</button></div>`}
+  catch(e){m.firstElementChild.innerHTML='<h3>Open a saved CMA</h3><p class="hint">Couldn\'t reach OneDrive.</p><div class="rowbtns"><button type="button" class="btn sec" data-act="close">Close</button></div>'}}
+async function openFile(name){
+  try{const r=await gfetch(G+encodeURI(`${CMA_FOLDER}/${name}`)+':/content');if(!r.ok)throw new Error(r.status);
+    const d=await r.json();delete d.app;delete d.version;cma=Object.assign(blankCma(),d);cma.file=name;
+    document.querySelector('.modal')?.remove();saveLocal();renderEditor();renderReport();toast('Opened '+subject()?.addr)}
+  catch(e){toast("Couldn't open that file")}}
+function renderSync(){const el=$('#sync');let c='#3fbf7f',t='Saved to OneDrive',btn='';
+  if(!sync.signedIn){c='#e0a43a';t='This device only';btn=' <button type="button" data-act="signin">Connect OneDrive</button>'}
+  else if(sync.error){c='#ef6b5a';t=sync.error}
+  else if(sync.saving||sync.pending){c='#e0a43a';t='Saving…'}
+  else if(!subject())t='OneDrive connected';
+  else if(sync.lastSaved)t='Saved '+sync.lastSaved.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  el.innerHTML=`<span class="d" style="background:${c}"></span>${esc(t)}${btn}`}
+function initMsal(){
+  if(!window.msal){sync.error="Microsoft sign-in didn't load";renderSync();return}
+  msalInstance=new msal.PublicClientApplication({auth:{clientId:CLIENT_ID,authority:'https://login.microsoftonline.com/consumers',redirectUri:APP_REDIRECT_URI},cache:{cacheLocation:'localStorage',storeAuthStateInCookie:false}});
+  msalInstance.initialize().then(()=>msalInstance.handleRedirectPromise()).then(async resp=>{
+    const acct=resp?resp.account:(msalInstance.getAllAccounts()[0]||null);
+    if(acct){sync.account=acct;sync.signedIn=true;await getAccessToken();if(subject())flush()}
+    renderSync()}).catch(e=>{console.error(e);sync.error='Sign-in error';renderSync()})}
+async function signIn(){try{await msalInstance.loginRedirect(loginRequest)}catch(e){console.error(e)}}
+
+const refit=()=>{if(leafletMap&&mapBounds){leafletMap.invalidateSize();leafletMap.fitBounds(mapBounds,{padding:[70,70],maxZoom:17,animate:false})}};
+window.addEventListener('beforeprint',refit);window.addEventListener('afterprint',refit);
+loadLocal();renderEditor();renderReport();renderSync();initMsal();
+window.__cma={get:()=>cma,load:d=>{cma=Object.assign(blankCma(),d);renderEditor();renderReport()},calc};
+}
+</script>
+</body>
+</html>
