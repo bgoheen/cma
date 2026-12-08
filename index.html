@@ -648,8 +648,28 @@ function setZoom(d){zoom=d==='0'?0.8:Math.min(1.5,Math.max(0.4,zoom+(+d)*0.1));$
    ===================================================================== */
 function fileName(){const s=subject();const d=new Date();const ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   return ((s?s.addr:'cma').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+ymd+'.json')}
-function saveLocal(){const j=JSON.stringify(cma);try{localStorage.setItem(LOCAL_KEY,j)}catch(e){try{localStorage.setItem(LOCAL_KEY,JSON.stringify({...cma,props:cma.props.map(p=>({...p,photo:''}))}))}catch(_){}}}
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LOCAL_KEY)||'null');if(d)cma=Object.assign(blankCma(),d)}catch(e){}}
+// The browser copy lives in IndexedDB, which has room for photos (localStorage does not).
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('cma',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('kv');const q=t.objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function saveLocal(){try{idbSet(LOCAL_KEY,JSON.parse(JSON.stringify(cma))).catch(()=>{})}catch(e){}}
+async function loadLocal(){
+  try{const d=await idbGet(LOCAL_KEY);if(d){cma=Object.assign(blankCma(),d);return}}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem(LOCAL_KEY)||'null');if(d)cma=Object.assign(blankCma(),d)}catch(e){}   // older versions kept it here
+}
+const photoCount=d=>(d&&d.props||[]).filter(p=>p.photo).length;
+// On startup, compare the browser copy with the OneDrive copy. Never push a copy that has fewer photos than OneDrive.
+async function reconcile(){
+  if(!cma.file||!subject())return;
+  try{const r=await gfetch(G+encodeURI(`${CMA_FOLDER}/${cma.file}`)+':/content');
+    if(r.status===404){flush();return}
+    if(!r.ok)return;
+    const d=await r.json();delete d.app;delete d.version;
+    const remoteNewer=(d.updated||'')>(cma.updated||'');
+    if(remoteNewer||photoCount(d)>photoCount(cma)){cma=Object.assign(blankCma(),d);saveLocal();renderEditor();renderReport()}
+    else if((cma.updated||'')>(d.updated||''))flush();
+  }catch(e){}
+}
 
 const sync={signedIn:false,account:null,saving:false,pending:false,error:null,lastSaved:null};
 let msalInstance=null,accessToken=null;
@@ -702,13 +722,13 @@ function initMsal(){
   msalInstance=new msal.PublicClientApplication({auth:{clientId:CLIENT_ID,authority:'https://login.microsoftonline.com/consumers',redirectUri:APP_REDIRECT_URI},cache:{cacheLocation:'localStorage',storeAuthStateInCookie:false}});
   msalInstance.initialize().then(()=>msalInstance.handleRedirectPromise()).then(async resp=>{
     const acct=resp?resp.account:(msalInstance.getAllAccounts()[0]||null);
-    if(acct){sync.account=acct;sync.signedIn=true;await getAccessToken();if(subject())flush()}
+    if(acct){sync.account=acct;sync.signedIn=true;await getAccessToken();await reconcile()}
     renderSync()}).catch(e=>{console.error(e);sync.error='Sign-in error';renderSync()})}
 async function signIn(){try{await msalInstance.loginRedirect(loginRequest)}catch(e){console.error(e)}}
 
 const refit=()=>{if(leafletMap&&mapBounds){leafletMap.invalidateSize();leafletMap.fitBounds(mapBounds,{padding:[70,70],maxZoom:17,animate:false})}};
 window.addEventListener('beforeprint',refit);window.addEventListener('afterprint',refit);
-loadLocal();renderEditor();renderReport();renderSync();initMsal();
+loadLocal().then(()=>{renderEditor();renderReport();renderSync();initMsal()});
 window.__cma={get:()=>cma,load:d=>{cma=Object.assign(blankCma(),d);renderEditor();renderReport()},calc};
 }
 </script>
