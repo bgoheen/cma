@@ -167,6 +167,8 @@ input,select,textarea{font:inherit;color:inherit}
   #report{zoom:1!important}
   .page{margin:0;box-shadow:none;height:10.9in;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
   .page:last-child{page-break-after:auto;break-after:auto}
+  /* Safari ignores @page margins and adds its own, so shrink each page to fit inside them */
+  html.safari .page{zoom:.88;height:11in;margin:0 auto}
   .pv,#report{display:block}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -176,7 +178,7 @@ input,select,textarea{font:inherit;color:inherit}
 <body>
 <div class="app">
   <div class="bar">
-    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v4</small></span>
+    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v5</small></span>
     <div id="sync"></div>
     <button type="button" data-act="new">New</button>
     <button type="button" data-act="open">Open</button>
@@ -216,6 +218,12 @@ const PRICING_FACTS=[
    HELPERS
    ===================================================================== */
 const $=s=>document.querySelector(s);
+const IS_SAFARI=/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|CriOS|Edg|OPR|Firefox/.test(navigator.userAgent);
+if(IS_SAFARI)document.documentElement.classList.add('safari');
+function showPrintTip(){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div><h3>Printing from Safari</h3>
+ <p>In the print dialog, click <b>Show Details</b> and make sure <b>Print backgrounds</b> is checked and <b>Print headers and footers</b> is not. Then choose <b>PDF</b>, then <b>Save as PDF</b> at the bottom left.</p>
+ <p class="hint">Safari adds a small white border around each page. Chrome prints edge to edge.</p>
+ <div class="rowbtns"><button type="button" class="btn" data-act="printnow">Print</button><button type="button" class="btn sec" data-act="close">Cancel</button></div></div>`;document.body.appendChild(m)}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(/[$,\s]/g,''));return isFinite(n)?n:null};
 const money=(v,sign)=>{if(v==null||!isFinite(v))return '';const s='$'+Math.abs(Math.round(v)).toLocaleString('en-US');
@@ -623,7 +631,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.file){openFile(t.dataset.file);return}
   const a=t.dataset.act;
   if(a==='import')$('#csvIn').click();
-  else if(a==='print'){if(!subject()){toast('Import or open a CMA first');return}window.print()}
+  else if(a==='print'){if(!subject()){toast('Import or open a CMA first');return}
+    if(IS_SAFARI&&!sessionStorage.getItem('cmaPrintTip')){try{sessionStorage.setItem('cmaPrintTip','1')}catch(_){}showPrintTip();return}window.print()}
+  else if(a==='printnow'){t.closest('.modal').remove();setTimeout(()=>window.print(),100)}
   else if(a==='new'){cma=blankCma();changed(true);toast('Started a new CMA')}
   else if(a==='open')openList();
   else if(a==='signin')signIn();
