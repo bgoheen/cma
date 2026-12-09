@@ -228,7 +228,7 @@ input[type=checkbox]{width:16px;height:16px;padding:0}
 <body>
 <div class="app">
   <div class="bar">
-    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v6</small></span>
+    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v7</small></span>
     <nav class="tabs" id="tabs">
       <button type="button" data-tab="homes">Homes</button>
       <button type="button" data-tab="adj">Adjustments</button>
@@ -290,6 +290,9 @@ const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(/[
 const money=(v,sign)=>{if(v==null||!isFinite(v))return '';const s='$'+Math.abs(Math.round(v)).toLocaleString('en-US');
   if(sign)return v>0?'+'+s:v<0?'−'+s:'$0';return (v<0?'−':'')+s};
 const r100=v=>Math.round(v/100)*100;
+// Lot size: square feet, or acres once it reaches one acre
+const lotSqft=p=>p.lotSf>0?p.lotSf:p.lotAc>0?p.lotAc*43560:null;
+const lotTxt=p=>{const sf=lotSqft(p);if(!sf)return '';return sf>=43560?(sf/43560).toFixed(2)+' ac':Math.round(sf).toLocaleString('en-US')+' sq ft'};
 const fmtN=v=>v==null?'':Number(v).toLocaleString('en-US');
 const newId=()=>Math.random().toString(36).slice(2,10);
 const todayUS=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+d.getFullYear()};
@@ -360,7 +363,7 @@ function calc(){
     c.n=i+1;
     const auto={gla:r100(((s.gla||0)-(c.gla||0))*R.gla),bsmt:r100(((s.bsmt||0)-(c.bsmt||0))*R.bsmt),garage:r100(((s.garage||0)-(c.garage||0))*R.garage),
       bath:r100(((s.baths||0)-(c.baths||0))*R.bath),bed:r100(((s.beds||0)-(c.beds||0))*R.bed),
-      lot:R.lot&&s.lotSf&&c.lotSf?r100((s.lotSf-c.lotSf)*R.lot):0,conc:cma.concessions&&c.status==='Closed'?-r100(c.concession||0):0};
+      lot:R.lot&&lotSqft(s)&&lotSqft(c)?r100((lotSqft(s)-lotSqft(c))*R.lot):0,conc:cma.concessions&&c.status==='Closed'?-r100(c.concession||0):0};
     c.auto=auto;c.a={};FEAT.forEach(([k])=>{c.a[k]=c.ov&&c.ov[k]!=null?c.ov[k]:auto[k]});
     c.a.other=c.otherAmt||0;
     c.tot=Object.values(c.a).reduce((x,y)=>x+y,0);c.gross=Object.values(c.a).reduce((x,y)=>x+Math.abs(y),0);
@@ -502,7 +505,7 @@ function renderReport(){
       row('Style',esc(s.style),c=>esc(c.style)),
       row('Year built',s.built??'',c=>c.built??''),
       row('Bedrooms · baths',`${s.beds??''} bd · ${s.baths??''} ba`,c=>`${c.beds??''} bd · ${c.baths??''} ba${adjc(c.a.bed)}${adjc(c.a.bath)}`),
-      row('Lot',s.lotAc!=null?s.lotAc.toFixed(2)+' ac':'',c=>(c.lotAc!=null?c.lotAc.toFixed(2)+' ac':'')+adjc(c.a.lot)),
+      row('Lot',lotTxt(s),c=>lotTxt(c)+adjc(c.a.lot)),
       row('Above-grade sq ft',fmtN(s.gla),c=>fmtN(c.gla)+adjc(c.a.gla)),
       row('Basement finish',fmtN(s.bsmt)+' sq ft',c=>fmtN(c.bsmt)+' sq ft'+adjc(c.a.bsmt)),
       row('Garage',s.garage?s.garage+'-car':'None',c=>(c.garage?c.garage+'-car':'None')+adjc(c.a.garage)),
@@ -627,7 +630,7 @@ function panelHtml(k){
     ${inp(P+'style','Style')}${inp(P+'built','Year built','num')}
     ${inp(P+'beds','Bedrooms','num')}${inp(P+'baths','Baths','num')}
     ${inp(P+'gla','Above-grade sq ft','num')}${inp(P+'bsmt','Basement finish sq ft','num')}
-    ${inp(P+'garage','Garage stalls','num')}${inp(P+'lotAc','Lot, acres','num')}
+    ${inp(P+'garage','Garage stalls','num')}${inp(P+'lotSf','Lot, sq ft','num')}
     ${isS?inp(P+'listDate','List date','text','MM/DD/YYYY')+inp(P+'cdom','Cumulative days on market','num'):''}</div>`;
   if(c){
     h+=`<p class="sub2">Adjustments</p><div class="adjl">${FEAT.map(([f,l])=>`<span>${l}</span><input data-k="${P}ov.${f}" data-t="signed" value="${p.ov&&p.ov[f]!=null?p.ov[f]:''}" placeholder="${money(c.auto[f],true)}" inputmode="decimal">`).join('')}
@@ -663,13 +666,13 @@ function renderAdj(k){
     ${row('Above-grade sq ft',p=>cell(p,'gla','num')+adjTag(p,'gla'))}
     ${row('Basement finish sq ft',p=>cell(p,'bsmt','num')+adjTag(p,'bsmt'))}
     ${row('Garage stalls',p=>cell(p,'garage','num')+adjTag(p,'garage'))}
-    ${row('Lot, acres',p=>cell(p,'lotAc','num')+adjTag(p,'lot'))}
+    ${row('Lot, sq ft',p=>cell(p,'lotSf','num')+adjTag(p,'lot'))}
     ${row('Other',p=>p===s?'':field(`p.${p.id}.otherAmt`,'signed','$0'))}
     ${row('Total adjustment',p=>p===s?'':money(p.tot,true),'sum')}
     ${row('Adjusted price',p=>p===s?'':money(p.adj),'sum')}
     ${row('Weight',p=>p===s?'':p.wp?Math.round(p.wp)+'%':'None','sum')}
    </tbody></table></div>
-   <p class="hint">Blue figures are the adjustments, recalculated as you type. Coral ones were set by hand on the Homes tab. Set a rate to $0 to skip it. Lot adjustments use the MLS lot size in square feet.</p></div>`;
+   <p class="hint">Blue figures are the adjustments, recalculated as you type. Coral ones were set by hand on the Homes tab. Set a rate to $0 to skip it. Lot sizes are in square feet; the report shows acres once a lot reaches one acre.</p></div>`;
 }
 
 /* ---------- Price and wording tab ---------- */
@@ -718,7 +721,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset
   const ty=t.dataset.t;let v=t.value;
   if(ty==='money'||ty==='num')v=num(v);
   else if(ty==='signed'){v=v.trim()===''?null:num(v.replace(/[−–]/g,'-'))}
-  setPath(t.dataset.k,v);changed(t.tagName==='SELECT')});
+  setPath(t.dataset.k,v);if(/\.lotSf$/.test(t.dataset.k))setPath(t.dataset.k.replace(/lotSf$/,'lotAc'),v==null?null:v/43560);changed(t.tagName==='SELECT')});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.subject!==undefined){setSubject(t.value)}
   else if(t.dataset.chk){setPath(t.dataset.chk,t.checked);changed(true)}
