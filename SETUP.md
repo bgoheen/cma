@@ -21,10 +21,11 @@ The CMA page reuses the order tracker's Microsoft app registration (client ID `8
 
 1. Open https://bgoheen.github.io/cma and click **Connect OneDrive**
 2. In the MLS, select the subject and comparables and export them with your CMA export (tab- or comma-separated)
-3. Click **Import MLS export**. The first active listing becomes the subject; change it under **Report** if needed
-4. Pick **Buyer** or **Seller**, add the client name, and drop in photos (drag a file, or click a photo box and paste)
-5. Adjust rates, overrides, the price conclusion and the wording in the left panel. Gray text and gray numbers are calculated; typing replaces them
-6. Click **Print / Save PDF** and choose **Save as PDF**. In the print dialog, set margins to **None** and turn on **Background graphics**
+3. Click **Import MLS export**. The first active listing becomes the subject; change it on **Price and wording** or with **Make this the subject** on a home
+4. **Homes** tab: every home is a card. Drag a photo onto a card, or click a card and paste (in the MLS, right-click a photo and choose **Copy Image**). The panel on the right edits the selected home and its adjustment overrides
+5. **Adjustments** tab: rates across the top and every home side by side; type into any box and the adjustments recalculate
+6. **Price and wording** tab: client name, price overrides, the written paragraphs and optional pages. Gray text and numbers are calculated; typing replaces them
+7. **Save PDF** opens the report preview and the print dialog. Choose **Save as PDF**. In Safari, under **Show Details**, check **Print backgrounds** and uncheck **Print headers and footers**
 
 ## How the price is calculated
 

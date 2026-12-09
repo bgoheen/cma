@@ -19,55 +19,105 @@ html,body{height:100%}
 body{margin:0;font:14px/1.45 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--desk)}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
-.app{display:grid;grid-template-columns:400px 1fr;grid-template-rows:auto 1fr;height:100vh}
+.app{display:flex;flex-direction:column;height:100vh}
 
 /* ---------- toolbar ---------- */
-.bar{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--navy);color:#fff}
-.bar img{height:28px;margin-right:6px}
-.bar .t{font-weight:700;font-size:16px;margin-right:auto}
-.bar button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:8px 13px;font-weight:600}
+.bar{display:flex;align-items:center;gap:8px;padding:0 16px;height:58px;background:var(--navy);color:#fff;flex:none}
+.bar img{height:28px;margin-right:4px}
+.bar .t{font-weight:700;font-size:16px;margin-right:14px;white-space:nowrap}
+.bar button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:8px 13px;font-weight:600;white-space:nowrap}
 .bar button:hover{background:rgba(255,255,255,.22)}
 .bar button.pri{background:#fff;color:var(--navy)}
-#sync{font-size:12px;color:#c9d6e6;display:flex;align-items:center;gap:6px;margin-right:8px;white-space:nowrap}
+.tabs{display:flex;height:100%;margin-right:auto}
+.tabs button{background:none!important;border-radius:0;color:#b9c7d8;padding:0 14px;height:100%}
+.tabs button.on{color:#fff;box-shadow:inset 0 -3px 0 #fff}
+#sync{font-size:12px;color:#c9d6e6;display:flex;align-items:center;gap:6px;margin-right:6px;white-space:nowrap}
 #sync .d{width:8px;height:8px;border-radius:50%}
 #sync button{padding:4px 9px;font-size:12px}
 
-/* ---------- editor ---------- */
-.ed{background:var(--cream);overflow-y:auto;border-right:1px solid var(--line);padding:12px 14px 60px}
-.ed details{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
-.ed summary{padding:11px 14px;font-weight:700;color:var(--navy);cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
-.ed summary::-webkit-details-marker{display:none}
-.ed summary::after{content:"+";margin-left:auto;color:var(--mute);font-weight:500}
-.ed details[open]>summary::after{content:"–"}
-.ed .bd{padding:2px 14px 14px}
+/* ---------- header strip ---------- */
+.head{display:flex;align-items:center;gap:18px;padding:14px 24px;flex:none;flex-wrap:wrap;background:var(--cream);border-bottom:1px solid var(--line)}
+.head h2{margin:0;font-size:21px;color:var(--navy)}
+.head .meta{font-size:13px;color:var(--mute)}
+.chips{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 14px}
+.chip small{display:block;font-size:11px;color:var(--mute)}.chip b{font-size:17px;color:var(--navy);white-space:nowrap}
+.chip.k{background:var(--navy);border-color:var(--navy)}.chip.k small{color:#b9c7d8}.chip.k b{color:#fff}
+.seg{display:flex;background:#ece5da;border-radius:9px;padding:3px}
+.seg button{border:0;background:none;padding:7px 16px;border-radius:7px;font-weight:600;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+/* ---------- views ---------- */
+.views{flex:1;min-height:0;position:relative;background:var(--cream)}
+.view{display:none;position:absolute;inset:0;overflow:auto}
+.view.on{display:block}
+.pad{padding:20px 24px 60px}
+.empty{max-width:460px;margin:12vh auto;text-align:center;color:var(--mute)}
+.empty h3{color:var(--navy);font-size:20px;margin:0 0 6px}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #cfd8e3}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hint{font-size:12px;color:var(--mute);margin:8px 0 0}
+
+/* homes */
+.homes{display:flex;gap:20px;align-items:flex-start}
+.cards{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:#fff;border-radius:12px;overflow:hidden;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);outline:none;display:flex;flex-direction:column}
+.card.subj{box-shadow:0 0 0 2px var(--coral)}
+.card.sel{box-shadow:0 0 0 3px var(--navy)}
+.card.off{opacity:.55}
+.card .ph{height:150px;position:relative;background:#eef0f2}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .dz{position:absolute;inset:8px 8px 0;border:2px dashed #cdc4b6;border-radius:9px;background:#fbf9f6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font-size:12.5px;text-align:center;padding:6px}
+.card .dz b{color:#4b5563}
+.card.sel .dz{border-color:var(--navy);background:#eef3f9}
+.card.on .dz,.card.on .ph{outline:3px solid var(--act)}
+.card .cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px}
+.card .ct{display:flex;align-items:center;gap:7px;font-weight:700;font-size:14px}
+.card .ln{font-size:12.5px;color:var(--mute)}
+.card .ft{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}
+.card .ft b{font-size:15px;color:var(--navy)}.card .ft span{font-size:11.5px;color:var(--mute)}
+.badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;background:var(--sold);flex:none}
+.badge.pending{background:var(--pend)}.badge.active{background:var(--act)}.badge.subj{background:var(--coral)}.badge.off{background:#b8bcc4}
+.panel{width:370px;flex:none;background:#fff;border-radius:12px;padding:18px;position:sticky;top:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.panel h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.sub2{font-size:12px;font-weight:700;color:var(--blue);margin:16px 0 8px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
 .f label{display:flex;flex-direction:column;font-size:11.5px;color:var(--mute);gap:3px}
 .f label.w{grid-column:1/-1}
-.f input,.f select,.f textarea{border:1px solid #d9d3ca;border-radius:7px;padding:7px 9px;font-size:13.5px;background:#fff;width:100%}
-.f textarea{min-height:74px;resize:vertical;line-height:1.4}
-.f input:focus,.f select:focus,.f textarea:focus{outline:2px solid #8fb0d6;border-color:transparent}
-.f input::placeholder,.f textarea::placeholder{color:#a3a8b1}
-.seg{display:flex;background:#eee8df;border-radius:9px;padding:3px;margin-bottom:10px}
-.seg button{flex:1;border:0;background:none;padding:7px;border-radius:7px;font-weight:600;color:var(--mute)}
-.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
-.chk input{width:16px;height:16px}
-.hint{font-size:11.5px;color:var(--mute);margin:8px 0 0}
-.empty{padding:26px 16px;text-align:center;color:var(--mute)}
-.empty button,.btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600}
-.btn.sec{background:#fff;color:var(--navy);border:1px solid #cfd8e3}
-.prop summary{font-weight:600;font-size:13.5px}
-.prop summary .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;background:var(--sold);flex:none}
-.prop summary .n.pending{background:var(--pend)}.prop summary .n.active{background:var(--act)}.prop summary .n.subj{background:var(--coral)}
-.prop summary .n.off{background:#b8bcc4}
-.prop summary small{color:var(--mute);font-weight:500;margin-left:4px}
-.drop{border:1.5px dashed #cdc4b6;border-radius:9px;height:120px;display:grid;place-items:center;color:var(--mute);font-size:12px;text-align:center;cursor:pointer;margin:6px 0 10px;overflow:hidden;position:relative;background:#fbf9f6}
-.drop.on{border-color:var(--navy);background:#eef3f9}
-.drop.tgt{outline:2px solid #8fb0d6}
-.drop img{width:100%;height:100%;object-fit:cover}
-.drop .x{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:6px;font-size:11px;padding:3px 7px}
-.sub2{font-size:11.5px;font-weight:700;color:var(--blue);margin:12px 0 6px}
-.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,select,textarea{border:1px solid #d9d3ca;border-radius:7px;padding:7px 9px;font-size:13.5px;background:#fff;width:100%}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{outline:2px solid #8fb0d6;border-color:transparent}
+input::placeholder,textarea::placeholder{color:#a3a8b1}
+input[type=checkbox]{width:16px;height:16px;padding:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}
+.adjl{display:grid;grid-template-columns:1fr 110px;gap:6px 10px;align-items:center;font-size:13px}
+.adjl input{padding:5px 8px;text-align:right}
+.adjtot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:2px solid var(--navy);font-weight:700;color:var(--navy);font-size:15px}
+.rmk{font-size:12px;color:var(--mute);line-height:1.5;max-height:150px;overflow:auto}
+
+/* adjustments grid */
+.rates{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.rates label{display:flex;flex-direction:column;font-size:11.5px;color:var(--mute);gap:3px;width:150px}
+.gtab{background:#fff;border-radius:12px;overflow:auto}
+.gtab table{border-collapse:collapse;font-size:13px;min-width:100%}
+.gtab th,.gtab td{padding:5px 8px;border-bottom:1px solid #f1ece4;text-align:left;vertical-align:top}
+.gtab thead th{position:sticky;top:0;background:#fff;z-index:2;border-bottom:2px solid var(--navy);min-width:140px}
+.gtab thead th:first-child,.gtab tbody th{position:sticky;left:0;background:#fff;z-index:3;min-width:150px;color:var(--mute);font-weight:500}
+.gtab td.s,.gtab thead th.s{background:#fdf1ee}
+.gtab input,.gtab select{padding:4px 7px;font-size:13px}
+.gtab .a{display:block;font-size:11px;font-weight:700;color:var(--blue);padding:2px 2px 0}
+.gtab .a.ov{color:var(--coral)}
+.gtab tr.sum th,.gtab tr.sum td{background:#f7f4ef;font-weight:700}
+.gtab tr.sum td{color:var(--navy)}
+.thumb{width:100%;height:70px;border-radius:6px;object-fit:cover;display:block;margin-bottom:6px;background:#eef0f2}
+
+/* price and wording */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px;align-items:start}
+.box{background:#fff;border-radius:12px;padding:18px}
+.box h3{margin:0 0 12px;font-size:16px;color:var(--navy)}
+
 .modal{position:fixed;inset:0;background:rgba(10,20,35,.45);display:grid;place-items:center;z-index:5000}
 .modal>div{background:#fff;border-radius:12px;width:min(520px,92vw);max-height:80vh;overflow:auto;padding:18px}
 .modal h3{margin:0 0 10px;color:var(--navy)}
@@ -75,11 +125,11 @@ input,select,textarea{font:inherit;color:inherit}
 .mi:hover{background:var(--cream)}.mi small{color:var(--mute)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:9px;z-index:6000;font-size:13px}
 
-/* ---------- preview ---------- */
-.pv{overflow:auto;padding:24px 0;position:relative}
-.zoom{position:fixed;top:70px;right:20px;z-index:900;display:flex;gap:4px;background:#fff;border-radius:8px;padding:3px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+/* ---------- report preview ---------- */
+#v-report{background:var(--desk);padding:24px 0}
+.zoom{position:sticky;top:0;float:right;margin:-10px 16px 0 0;z-index:900;display:flex;gap:4px;background:#fff;border-radius:8px;padding:3px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .zoom button{border:0;background:none;padding:4px 9px;border-radius:6px;font-weight:600;color:var(--navy)}
-#report{zoom:.8}
+#report{zoom:.8;clear:both}
 
 /* ---------- report pages ---------- */
 .page{width:8.5in;height:11in;margin:0 auto 24px;background:#fff;color:var(--ink);position:relative;padding:.55in .6in .8in;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.18);font-size:10.5pt;line-height:1.5}
@@ -162,8 +212,8 @@ input,select,textarea{font:inherit;color:inherit}
   @page{size:letter;margin:0}
   body{background:#fff}
   .app{display:block;height:auto}
-  .bar,.ed,.zoom,.toast{display:none!important}
-  .pv{overflow:visible;padding:0}
+  .bar,.head,.zoom,.toast,.modal,#v-homes,#v-adj,#v-text{display:none!important}
+  .views,.view#v-report{position:static;display:block!important;overflow:visible;padding:0;background:#fff}
   #report{zoom:1!important}
   .page{margin:0;box-shadow:none;height:10.9in;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
   .page:last-child{page-break-after:auto;break-after:auto}
@@ -172,24 +222,35 @@ input,select,textarea{font:inherit;color:inherit}
   .pv,#report{display:block}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-@media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}.ed{max-height:45vh}}
+@media (max-width:1100px){.homes{flex-direction:column-reverse}.panel{width:100%;position:static}.bar{overflow-x:auto}}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="bar">
-    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v5</small></span>
+    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v6</small></span>
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="homes">Homes</button>
+      <button type="button" data-tab="adj">Adjustments</button>
+      <button type="button" data-tab="text">Price and wording</button>
+      <button type="button" data-tab="report">Report preview</button>
+    </nav>
     <div id="sync"></div>
     <button type="button" data-act="new">New</button>
     <button type="button" data-act="open">Open</button>
     <button type="button" data-act="import">Import MLS export</button>
-    <button type="button" class="pri" data-act="print">Print / Save PDF</button>
+    <button type="button" class="pri" data-act="print">Save PDF</button>
   </div>
-  <aside class="ed" id="ed"></aside>
-  <main class="pv" id="pv">
-    <div class="zoom"><button type="button" data-zoom="-1">−</button><button type="button" data-zoom="0" id="zl">80%</button><button type="button" data-zoom="1">+</button></div>
-    <div id="report"></div>
-  </main>
+  <div class="head" id="head"></div>
+  <div class="views">
+    <section class="view" id="v-homes"></section>
+    <section class="view" id="v-adj"></section>
+    <section class="view" id="v-text"></section>
+    <section class="view" id="v-report">
+      <div class="zoom"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="0" id="zl">80%</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div>
+      <div id="report"></div>
+    </section>
+  </div>
 </div>
 <input type="file" id="csvIn" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden>
 <input type="file" id="photoIn" accept="image/*" hidden>
@@ -384,6 +445,7 @@ function autoOffer(k){const s=k.s;
    ===================================================================== */
 let leafletMap=null,mapBounds=null;
 function renderReport(){
+  if(ui.tab!=='report'){reportStale=true;return}
   const k=calc();const el=$('#report');
   if(leafletMap){leafletMap.remove();leafletMap=null}
   if(!k){el.innerHTML=`<section class="page"><div class="empty" style="padding-top:3in"><h3 style="color:var(--navy)">No CMA loaded</h3><p>Import an MLS export, or open a saved CMA.</p></div></section>`;return}
@@ -505,96 +567,152 @@ function drawMap(k){
 }
 
 /* =====================================================================
-   EDITOR
+   EDITOR: tabs, header, homes, adjustments, price and wording
    ===================================================================== */
-const inp=(path,label,type='text',ph='',w=false)=>{const v=getPath(path);
-  return `<label${w?' class="w"':''}>${label}<input data-k="${path}" data-t="${type}" value="${esc(v==null?'':type==='money'?Math.round(v).toLocaleString('en-US'):v)}" placeholder="${esc(ph)}"${type!=='text'?' inputmode="decimal"':''}></label>`};
+const ui={tab:'homes',sel:null};
+// Safari only sends a paste to something editable, so a hidden editable box takes the focus when a card is picked
+const pasteCatcher=document.createElement('div');pasteCatcher.contentEditable='true';pasteCatcher.setAttribute('aria-hidden','true');pasteCatcher.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';document.body.appendChild(pasteCatcher);
+const moneyVal=v=>v==null?'':Math.round(v).toLocaleString('en-US');
+const field=(path,type='text',ph='',extra='')=>{const v=getPath(path);
+  return `<input data-k="${path}" data-t="${type}" value="${esc(v==null?'':type==='money'?moneyVal(v):v)}" placeholder="${esc(ph)}"${type!=='text'?' inputmode="decimal"':''} ${extra}>`};
+const inp=(path,label,type='text',ph='',w=false)=>`<label${w?' class="w"':''}>${label}${field(path,type,ph)}</label>`;
 function getPath(p){const parts=p.split('.');let o=cma;
   if(parts[0]==='p'){o=cma.props.find(x=>x.id===parts[1]);parts.splice(0,2)}
   for(const k of parts){if(o==null)return null;o=o[k]}return o}
 function setPath(p,v){const parts=p.split('.');let o=cma;
   if(parts[0]==='p'){o=cma.props.find(x=>x.id===parts[1]);parts.splice(0,2)}
-  const last=parts.pop();for(const k of parts){if(o[k]==null)o[k]={};o=o[k]}o[last]=v}
+  if(!o)return;const last=parts.pop();for(const k of parts){if(o[k]==null)o[k]={};o=o[k]}o[last]=v}
+const statusLine=p=>p.status==='Closed'?`Sold ${money(p.sale)}${p.date?' · '+p.date:''}`:`${STATUS_LABEL[p.status]} · asking ${money(p.list)}`;
+const badgeCls=(p,k,s)=>p===s?'subj':(k&&k.comps.includes(p))?p.status.toLowerCase():'off';
+const badgeTxt=(p,k,s)=>p===s?'S':(k&&k.comps.includes(p))?p.n:'·';
+function orderedProps(k){const s=subject();return [s,...(k?k.comps:[]),...cma.props.filter(p=>p!==s&&!(k&&k.comps.includes(p)))].filter(Boolean)}
 
-function renderEditor(){
-  const ed=$('#ed');const s=subject();
-  if(!cma.props.length){ed.innerHTML=`<div class="empty"><p><b>Start a market analysis</b></p><p>Export your subject and comparables from the MLS with the CMA export, then import the file here.</p><p><button type="button" data-act="import">Import MLS export</button></p><p style="margin-top:14px"><button type="button" class="btn sec" data-act="open">Open a saved CMA</button></p></div>`;return}
-  const k=calc();
+function renderHead(k){
+  const h=$('#head');const s=subject();
+  if(!s){h.innerHTML='<h2>New market analysis</h2><span class="meta">Import an MLS export to start</span>';return}
+  const photos=cma.props.filter(p=>p.photo).length;
+  const buyer=cma.mode==='buyer';
+  h.innerHTML=`<div><h2>${esc(s.addr)}</h2><div class="meta">${buyer?'Buyer':'Seller'} CMA${cma.client?' for '+esc(cma.client):''} · ${k?k.comps.length:0} comparables · ${photos} of ${cma.props.length} photos added</div></div>
+   <div class="seg"><button type="button" data-mode="buyer" class="${buyer?'on':''}">Buyer</button><button type="button" data-mode="seller" class="${buyer?'':'on'}">Seller</button></div>
+   <div class="chips"><div class="chip k"><small>Likely price</small><b>${k&&k.likely?money(k.likely):''}</b></div>
+   <div class="chip"><small>Range</small><b>${k&&k.rangeLo?money(k.rangeLo)+' to '+money(k.rangeHi):''}</b></div>
+   ${s.list?`<div class="chip"><small>List price</small><b>${money(s.list)}</b></div>`:''}</div>`;
+}
+const emptyView=()=>`<div class="empty"><h3>Start a market analysis</h3><p>Export the subject and comparables from the MLS, then import the file here.</p><div class="rowbtns" style="justify-content:center"><button type="button" class="btn" data-act="import">Import MLS export</button><button type="button" class="btn sec" data-act="open">Open a saved CMA</button></div></div>`;
+
+/* ---------- Homes tab ---------- */
+function renderHomes(k){
+  const v=$('#v-homes');if(!cma.props.length){v.innerHTML=emptyView();return}
+  const s=subject();const list=orderedProps(k);
+  if(!ui.sel||!cma.props.some(p=>p.id===ui.sel))ui.sel=(s||list[0]).id;
+  const cards=list.map(p=>{const c=k&&k.comps.includes(p)?p:null;
+    const foot=p===s?'<b>This home</b><span></span>':c?`<b>${money(c.adj)}</b><span>${c.wp?Math.round(c.wp)+'% weight':'No weight'}</span>`:'<b style="color:var(--mute)">Not used</b><span></span>';
+    return `<div class="card${p===s?' subj':''}${p.id===ui.sel?' sel':''}${p!==s&&!c?' off':''}" data-card="${p.id}" data-photo="${p.id}" tabindex="0">
+      <div class="ph">${p.photo?`<img src="${p.photo}" alt="">`:`<div class="dz"><b>${p.id===ui.sel?'Paste a photo now':'Drop a photo here'}</b><span>${p.id===ui.sel?'or drop one, or click to choose':'or click, then paste'}</span></div>`}</div>
+      <div class="cb"><div class="ct"><span class="badge ${badgeCls(p,k,s)}">${badgeTxt(p,k,s)}</span>${esc(p.addr)}</div>
+      <div class="ln">${esc(statusLine(p))}</div><div class="ft">${foot}</div></div></div>`}).join('');
+  v.innerHTML=`<div class="pad"><div class="homes"><div class="cards">${cards}</div><aside class="panel" id="panel">${panelHtml(k)}</aside></div>
+    <div class="rowbtns"><button type="button" class="btn sec sm" data-act="addhome">Add a home by hand</button><button type="button" class="btn sec sm" data-act="import">Import more from MLS</button></div></div>`;
+}
+function panelHtml(k){
+  const p=cma.props.find(x=>x.id===ui.sel);if(!p)return '';const s=subject();const isS=p===s;const c=k&&k.comps.includes(p)?p:null;const P=`p.${p.id}.`;
+  let h=`<h3><span class="badge ${badgeCls(p,k,s)}">${badgeTxt(p,k,s)}</span>${esc(p.addr)}<span style="margin-left:auto">${pill(p.status)}</span></h3>`;
+  h+=isS?`<p class="hint">This is the home being analyzed.</p>`:`<label class="chk"><input type="checkbox" data-inc="${p.id}"${p.include?' checked':''}>Use as a comparable</label>`;
+  h+=`<div class="rowbtns" style="margin-top:4px">${p.photo?`<button type="button" class="btn sec sm" data-rmphoto="${p.id}">Remove photo</button>`:''}<button type="button" class="btn sec sm" data-pick="${p.id}">${p.photo?'Replace photo':'Choose photo'}</button>${isS?'':`<button type="button" class="btn sec sm" data-mksubj="${p.id}">Make this the subject</button>`}</div>`;
+  h+=`<p class="sub2">Details</p><div class="f">${inp(P+'addr','Address','text','',true)}${inp(P+'city','City, state, zip','text','',true)}
+    <label>Status<select data-k="${P}status">${['Closed','Pending','Active'].map(x=>`<option value="${x}"${p.status===x?' selected':''}>${STATUS_LABEL[x]}</option>`).join('')}</select></label>
+    ${inp(P+'date',p.status==='Closed'?'Sold date':p.status==='Pending'?'Pending date':'List date','text','MM/DD/YYYY')}
+    ${inp(P+'list','List price','money')}${p.status==='Closed'?inp(P+'sale','Sale price','money'):''}
+    ${inp(P+'dom','Days on market','num')}${p.status==='Closed'?inp(P+'concession','Seller-paid costs','money'):''}
+    ${inp(P+'style','Style')}${inp(P+'built','Year built','num')}
+    ${inp(P+'beds','Bedrooms','num')}${inp(P+'baths','Baths','num')}
+    ${inp(P+'gla','Above-grade sq ft','num')}${inp(P+'bsmt','Basement finish sq ft','num')}
+    ${inp(P+'garage','Garage stalls','num')}${inp(P+'lotAc','Lot, acres','num')}
+    ${isS?inp(P+'listDate','List date','text','MM/DD/YYYY')+inp(P+'cdom','Cumulative days on market','num'):''}</div>`;
+  if(c){
+    h+=`<p class="sub2">Adjustments</p><div class="adjl">${FEAT.map(([f,l])=>`<span>${l}</span><input data-k="${P}ov.${f}" data-t="signed" value="${p.ov&&p.ov[f]!=null?p.ov[f]:''}" placeholder="${money(c.auto[f],true)}" inputmode="decimal">`).join('')}
+      <input data-k="${P}otherLabel" value="${esc(p.otherLabel||'')}" placeholder="Other (label)"><input data-k="${P}otherAmt" data-t="signed" value="${p.otherAmt??''}" placeholder="$0" inputmode="decimal"></div>
+      <div class="adjtot"><span>Adjusted price</span><span>${money(c.adj)}</span></div>
+      <p class="hint">Gray amounts are calculated from your rates. Type a number to override one; use a minus sign to go down.</p>`;
+  }
+  if(p.remarks)h+=`<p class="sub2">MLS remarks</p><div class="rmk">${esc(p.remarks)}</div>`;
+  return h;
+}
+
+/* ---------- Adjustments tab ---------- */
+function renderAdj(k){
+  const v=$('#v-adj');if(!k){v.innerHTML=cma.props.length?'<div class="empty"><h3>Pick a subject</h3></div>':emptyView();return}
+  const s=k.s,cols=[s,...k.comps];
+  const cell=(p,f,type)=>field(`p.${p.id}.${f}`,type);
+  const adjTag=(p,f)=>{if(p===s||!p.a)return '';const ov=p.ov&&p.ov[f]!=null;const v=p.a[f];return v||ov?`<span class="a${ov?' ov':''}">${money(v,true)}${ov?' (set)':''}</span>`:''};
+  const row=(label,fn,cls='')=>`<tr class="${cls}"><th>${label}</th>${cols.map(p=>`<td class="${p===s?'s':''}">${fn(p)}</td>`).join('')}</tr>`;
+  const R=cma.rates;
+  v.innerHTML=`<div class="pad">
+   <div class="rates">${inp('rates.gla','Above-grade, $ per sq ft','money')}${inp('rates.bsmt','Basement finish, $ per sq ft','money')}${inp('rates.garage','Garage, $ per stall','money')}
+    ${inp('rates.bath','Bath, $ each','money')}${inp('rates.bed','Bedroom, $ each','money')}${inp('rates.lot','Lot, $ per sq ft','money')}${inp('floor','Weight floor','money','10,000')}
+    <label class="chk" style="width:auto;flex-direction:row;font-size:13px;color:var(--ink)"><input type="checkbox" data-chk="concessions"${cma.concessions?' checked':''}>Deduct seller-paid costs</label></div>
+   <div class="gtab"><table><thead><tr><th></th>${cols.map(p=>`<th class="${p===s?'s':''}">${p.photo?`<img class="thumb" src="${p.photo}" alt="">`:'<div class="thumb"></div>'}<span class="badge ${badgeCls(p,k,s)}">${badgeTxt(p,k,s)}</span> ${esc(p.addr)}</th>`).join('')}</tr></thead><tbody>
+    ${row('Status',p=>`<select data-k="p.${p.id}.status">${['Closed','Pending','Active'].map(x=>`<option value="${x}"${p.status===x?' selected':''}>${STATUS_LABEL[x]}</option>`).join('')}</select>`)}
+    ${row('List price',p=>cell(p,'list','money'))}
+    ${row('Sale price',p=>p.status==='Closed'?cell(p,'sale','money'):'')}
+    ${row('Date',p=>cell(p,'date','text'))}
+    ${row('Days on market',p=>cell(p,'dom','num'))}
+    ${row('Seller-paid costs',p=>p!==s&&p.status==='Closed'?cell(p,'concession','money')+adjTag(p,'conc'):'')}
+    ${row('Bedrooms',p=>cell(p,'beds','num')+adjTag(p,'bed'))}
+    ${row('Baths',p=>cell(p,'baths','num')+adjTag(p,'bath'))}
+    ${row('Above-grade sq ft',p=>cell(p,'gla','num')+adjTag(p,'gla'))}
+    ${row('Basement finish sq ft',p=>cell(p,'bsmt','num')+adjTag(p,'bsmt'))}
+    ${row('Garage stalls',p=>cell(p,'garage','num')+adjTag(p,'garage'))}
+    ${row('Lot, acres',p=>cell(p,'lotAc','num')+adjTag(p,'lot'))}
+    ${row('Other',p=>p===s?'':field(`p.${p.id}.otherAmt`,'signed','$0'))}
+    ${row('Total adjustment',p=>p===s?'':money(p.tot,true),'sum')}
+    ${row('Adjusted price',p=>p===s?'':money(p.adj),'sum')}
+    ${row('Weight',p=>p===s?'':p.wp?Math.round(p.wp)+'%':'None','sum')}
+   </tbody></table></div>
+   <p class="hint">Blue figures are the adjustments, recalculated as you type. Coral ones were set by hand on the Homes tab. Set a rate to $0 to skip it. Lot adjustments use the MLS lot size in square feet.</p></div>`;
+}
+
+/* ---------- Price and wording tab ---------- */
+function renderText(k){
+  const v=$('#v-text');if(!cma.props.length){v.innerHTML=emptyView();return}const s=subject();
   const opts=cma.props.map(p=>`<option value="${p.id}"${p.id===cma.subjectId?' selected':''}>${esc(p.addr)} (${STATUS_LABEL[p.status]})</option>`).join('');
-  let h=`<div class="seg"><button type="button" data-mode="buyer" class="${cma.mode==='buyer'?'on':''}">Buyer</button><button type="button" data-mode="seller" class="${cma.mode==='seller'?'on':''}">Seller</button></div>
-  <details open><summary>Report</summary><div class="bd"><div class="f">
-   <label class="w">This home (subject)<select data-subject>${opts}</select></label>
-   ${inp('client','Prepared for','text','Client name')}${inp('prepared','Prepared','text','MM/DD/YYYY')}
-  </div></div></details>`;
-
-  h+=`<details open><summary>Price conclusion</summary><div class="bd"><div class="f">
-   ${inp('likely','Likely price','money',k?money(k.autoLikely):'')}<label>Weighted average<input disabled value="${k?money(k.wavg):''}"></label>
-   ${inp('rangeLo','Range low','money',k?money(k.autoLo):'')}${inp('rangeHi','Range high','money',k?money(k.autoHi):'')}
-   ${inp('floor','Weight floor','money','10,000')}
-  </div><p class="hint">Leave the price and range blank to use the calculated figures shown in gray. Sold comps are weighted by 1 ÷ (total adjustment, ignoring plus or minus, + the floor). The floor keeps a comp with a tiny adjustment from taking over.</p></div></details>`;
-
-  h+=`<details><summary>Adjustment rates</summary><div class="bd"><div class="f">
-   ${inp('rates.gla','Above-grade, $ per sq ft','money')}${inp('rates.bsmt','Basement finish, $ per sq ft','money')}
-   ${inp('rates.garage','Garage, $ per stall','money')}${inp('rates.bath','Bath, $ each','money')}
-   ${inp('rates.bed','Bedroom, $ each','money')}${inp('rates.lot','Lot, $ per sq ft','money')}
-  </div><label class="chk"><input type="checkbox" data-chk="concessions"${cma.concessions?' checked':''}>Deduct seller-paid costs dollar for dollar</label>
-  <p class="hint">Set a rate to 0 to skip that adjustment. Adjustments round to the nearest $100. Any single adjustment can be overridden in the comp's own section.</p></div></details>`;
-
-  h+=`<details><summary>Wording</summary><div class="bd"><div class="f">
-   <label class="w">How I got there<textarea data-k="text.how" placeholder="${esc(k?autoHow(k):'')}">${esc(cma.text.how)}</textarea></label>
-   <label class="w">The home<textarea data-k="text.home" placeholder="${esc(s?autoHome(s):'')}">${esc(cma.text.home)}</textarea></label>
-   <label class="w">${esc(k?autoCard2(k)[0]:'Second box')}<textarea data-k="text.card2" placeholder="${esc(k?autoCard2(k)[1]:'')}">${esc(cma.text.card2)}</textarea></label>
-   <label class="w">${cma.mode==='buyer'?'What this means for an offer':'What this means for pricing'}<textarea data-k="text.offer" placeholder="${esc(k?autoOffer(k):'')}">${esc(cma.text.offer)}</textarea></label>
-  </div><p class="hint">Gray text is written automatically from the numbers. Type in a box to replace it.</p></div></details>`;
-
-  h+=`<details><summary>Optional pages</summary><div class="bd">
-   <label class="chk"><input type="checkbox" data-chk="pages.pricingFacts"${cma.pages.pricingFacts?' checked':''}>General facts about pricing</label>
-   <label class="chk"><input type="checkbox" data-chk="pages.listingSummary"${cma.pages.listingSummary?' checked':''}>Listing summary</label></div></details>`;
-
-  const ordered=[s,...(k?k.comps:[]),...cma.props.filter(p=>p!==s&&!(k&&k.comps.includes(p)))].filter(Boolean);
-  h+=`<p class="sub2">HOMES</p>`;
-  ordered.forEach(p=>{
-    const isS=p===s,c=k&&k.comps.includes(p)?p:null;
-    const badge=isS?'<span class="n subj">S</span>':c?`<span class="n ${p.status.toLowerCase()}">${c.n}</span>`:'<span class="n off">·</span>';
-    const P=`p.${p.id}.`;
-    h+=`<details class="prop" data-prop="${p.id}"><summary>${badge}${esc(p.addr)}<small>${isS?'This home':c?money(c.adj)+' adjusted':'Not used'}</small></summary><div class="bd">
-     ${isS?'':`<label class="chk"><input type="checkbox" data-inc="${p.id}"${p.include?' checked':''}>Use as a comparable</label>`}
-     <div class="drop" data-photo="${p.id}" tabindex="0">${p.photo?`<img src="${p.photo}" alt=""><button type="button" class="x" data-rmphoto="${p.id}">Remove</button>`:'Drop a photo here, click to choose,<br>or click and paste'}</div>
-     <div class="f">${inp(P+'addr','Address','text','',true)}${inp(P+'city','City, state, zip','text','',true)}
-      <label>Status<select data-k="${P}status">${['Closed','Pending','Active'].map(x=>`<option value="${x}"${p.status===x?' selected':''}>${STATUS_LABEL[x]}</option>`).join('')}</select></label>
-      ${inp(P+'date','Date (sold, pending or listed)','text','MM/DD/YYYY')}
-      ${inp(P+'list','List price','money')}${inp(P+'sale','Sale price','money')}
-      ${inp(P+'dom','Days on market','num')}${inp(P+'concession','Seller-paid costs','money')}
-      ${inp(P+'style','Style')}${inp(P+'built','Year built','num')}
-      ${inp(P+'beds','Bedrooms','num')}${inp(P+'baths','Baths','num')}
-      ${inp(P+'gla','Above-grade sq ft','num')}${inp(P+'bsmt','Basement finish sq ft','num')}
-      ${inp(P+'garage','Garage stalls','num')}${inp(P+'lotAc','Lot, acres','num')}
-      ${isS?inp(P+'listDate','List date','text','MM/DD/YYYY')+inp(P+'cdom','Cumulative days on market','num'):''}
-     </div>
-     ${c?`<p class="sub2">ADJUSTMENT OVERRIDES</p><div class="f">${FEAT.map(([f,l])=>`<label>${l}<input data-k="${P}ov.${f}" data-t="signed" data-ph="${p.id}:${f}" value="${p.ov&&p.ov[f]!=null?p.ov[f]:''}" placeholder="${money(c.auto[f],true)}" inputmode="decimal"></label>`).join('')}
-       ${inp(P+'otherLabel','Other adjustment, label','text','e.g. condition')}<label>Other, amount<input data-k="${P}otherAmt" data-t="signed" value="${p.otherAmt??''}" placeholder="$0" inputmode="decimal"></label></div>
-       <p class="hint">Blank uses the calculated amount in gray. Use a minus sign for a downward adjustment.</p>`:''}
-     ${p.remarks?`<p class="sub2">MLS REMARKS</p><p class="hint" style="margin:0">${esc(p.remarks)}</p>`:''}
-    </div></details>`;
-  });
-  h+=`<div class="rowbtns"><button type="button" class="btn sec" data-act="addhome">Add a home by hand</button><button type="button" class="btn sec" data-act="import">Import more from MLS</button></div>`;
-  const openSet=new Set([...ed.querySelectorAll('details[open]')].map(d=>d.dataset.prop||d.querySelector('summary').textContent));
-  const first=!ed.querySelector('details');
-  const st=ed.scrollTop;ed.innerHTML=h;
-  if(!first)ed.querySelectorAll('details').forEach(d=>{d.open=openSet.has(d.dataset.prop||d.querySelector('summary').textContent)});
-  ed.scrollTop=st;
+  const c2=k?autoCard2(k):['Second box',''];
+  v.innerHTML=`<div class="pad"><div class="cols">
+   <div style="display:flex;flex-direction:column;gap:18px">
+    <div class="box"><h3>Report</h3><div class="f"><label class="w">This home (subject)<select data-subject>${opts}</select></label>${inp('client','Prepared for','text','Client name')}${inp('prepared','Prepared','text','MM/DD/YYYY')}</div></div>
+    <div class="box"><h3>Price conclusion</h3><div class="f">${inp('likely','Likely price','money',k?money(k.autoLikely):'')}<label>Weighted average<input disabled value="${k?money(k.wavg):''}"></label>
+     ${inp('rangeLo','Range low','money',k?money(k.autoLo):'')}${inp('rangeHi','Range high','money',k?money(k.autoHi):'')}</div>
+     <p class="hint">Leave these blank to use the calculated figures in gray. Sold comps are weighted by 1 ÷ (total adjustment, ignoring plus or minus, + the weight floor), so closer matches count more. The range drops the highest and lowest sold comp when there are four or more.</p></div>
+    <div class="box"><h3>Optional pages</h3><label class="chk"><input type="checkbox" data-chk="pages.pricingFacts"${cma.pages.pricingFacts?' checked':''}>General facts about pricing</label><label class="chk"><input type="checkbox" data-chk="pages.listingSummary"${cma.pages.listingSummary?' checked':''}>Listing summary</label></div>
+   </div>
+   <div class="box"><h3>Wording</h3><div class="f">
+    <label class="w">How I got there<textarea data-k="text.how" placeholder="${esc(k?autoHow(k):'')}">${esc(cma.text.how)}</textarea></label>
+    <label class="w">The home<textarea data-k="text.home" placeholder="${esc(s?autoHome(s):'')}">${esc(cma.text.home)}</textarea></label>
+    <label class="w">${esc(c2[0])}<textarea data-k="text.card2" placeholder="${esc(c2[1])}">${esc(cma.text.card2)}</textarea></label>
+    <label class="w">${cma.mode==='buyer'?'What this means for an offer':'What this means for pricing'}<textarea data-k="text.offer" placeholder="${esc(k?autoOffer(k):'')}">${esc(cma.text.offer)}</textarea></label></div>
+    <p class="hint">Gray text is written automatically from the numbers. Type in a box to replace it; clear the box to go back.</p></div>
+  </div></div>`;
 }
-function refreshPlaceholders(){const k=calc();if(!k)return;
-  document.querySelectorAll('[data-ph]').forEach(i=>{const [id,f]=i.dataset.ph.split(':');const c=k.comps.find(x=>x.id===id);if(c)i.placeholder=money(c.auto[f],true)});
-  const map={likely:k.autoLikely,rangeLo:k.autoLo,rangeHi:k.autoHi};
-  Object.entries(map).forEach(([key,v])=>{const i=document.querySelector(`[data-k="${key}"]`);if(i)i.placeholder=money(v)});
-  document.querySelectorAll('.prop').forEach(d=>{const c=k.comps.find(x=>x.id===d.dataset.prop);const sm=d.querySelector('summary small');if(c&&sm)sm.textContent=money(c.adj)+' adjusted'});
-  const wa=[...document.querySelectorAll('.ed input[disabled]')][0];if(wa)wa.value=money(k.wavg);
-  [['text.how',autoHow(k)],['text.home',autoHome(k.s)],['text.card2',autoCard2(k)[1]],['text.offer',autoOffer(k)]].forEach(([key,v])=>{const t=document.querySelector(`[data-k="${key}"]`);if(t)t.placeholder=v});
+
+/* ---------- render, keeping the cursor where it was ---------- */
+let reportStale=true;
+function renderEditor(){
+  const k=calc();
+  const a=document.activeElement;const key=a&&a.dataset&&a.dataset.k;let fromEnd=null;
+  if(key&&a.selectionStart!=null){try{fromEnd=a.value.length-a.selectionStart}catch(_){}}
+  const view=$('#v-'+ui.tab);const st=view?view.scrollTop:0;const pnl=$('#panel');const pst=pnl?pnl.scrollTop:0;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+ui.tab));
+  renderHead(k);
+  if(ui.tab==='homes')renderHomes(k);else if(ui.tab==='adj')renderAdj(k);else if(ui.tab==='text')renderText(k);
+  reportStale=true;if(ui.tab==='report'){renderReport();reportStale=false}
+  if(view)view.scrollTop=st;const p2=$('#panel');if(p2)p2.scrollTop=pst;
+  if(key){const el=document.querySelector(`[data-k="${CSS.escape(key)}"]`);if(el){el.focus({preventScroll:true});if(fromEnd!=null&&el.setSelectionRange){const pos=Math.max(0,el.value.length-fromEnd);try{el.setSelectionRange(pos,pos)}catch(_){}}}}
 }
+function showTab(t){ui.tab=t;renderEditor()}
 
 let rTimer=null;
-function changed(structural){persist();if(structural)renderEditor();clearTimeout(rTimer);rTimer=setTimeout(()=>{renderReport();if(!structural)refreshPlaceholders()},structural?0:300)}
+function changed(now){persist();clearTimeout(rTimer);if(now)renderEditor();else rTimer=setTimeout(renderEditor,350)}
 
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.k)return;
   const ty=t.dataset.t;let v=t.value;
@@ -602,44 +720,61 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset
   else if(ty==='signed'){v=v.trim()===''?null:num(v.replace(/[−–]/g,'-'))}
   setPath(t.dataset.k,v);changed(t.tagName==='SELECT')});
 document.addEventListener('change',e=>{const t=e.target;
-  if(t.dataset.subject!==undefined){cma.subjectId=t.value;const p=subject();if(p)p.include=true;if(!cma.file)cma.file=fileName();changed(true)}
+  if(t.dataset.subject!==undefined){setSubject(t.value)}
   else if(t.dataset.chk){setPath(t.dataset.chk,t.checked);changed(true)}
   else if(t.dataset.inc){const p=cma.props.find(x=>x.id===t.dataset.inc);p.include=t.checked;changed(true)}
-  else if(t.tagName==='SELECT'&&t.dataset.k){changed(true)}
-  else if(t.dataset.k&&(t.dataset.t==='money')){const v=getPath(t.dataset.k);t.value=v==null?'':Math.round(v).toLocaleString('en-US')}});
+  else if(t.tagName==='SELECT'&&t.dataset.k){changed(true)}});
+function setSubject(id){cma.subjectId=id;const p=subject();if(p)p.include=true;if(!cma.file)cma.file=fileName();changed(true)}
 
-/* ---------- photos ---------- */
-let photoTarget=null;
-async function setPhoto(id,file){if(!file||!file.type.startsWith('image/'))return;
+/* ---------- photos: drop on a card, or select a card and paste ---------- */
+async function setPhoto(id,file){if(!file||!file.type||!file.type.startsWith('image/'))return false;
   try{const bmp=await createImageBitmap(file);const sc=Math.min(1,1600/bmp.width);const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);
-    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);const p=cma.props.find(x=>x.id===id);p.photo=cv.toDataURL('image/jpeg',0.8);changed(true)}
-  catch(e){toast("Couldn't read that image")}}
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);const p=cma.props.find(x=>x.id===id);p.photo=cv.toDataURL('image/jpeg',0.8);changed(true);return true}
+  catch(e){toast("Couldn't read that image");return false}}
 document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('[data-photo]');if(d){e.preventDefault();d.classList.add('on')}});
-document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('[data-photo]');if(d)d.classList.remove('on')});
-document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-photo]');if(!d)return;e.preventDefault();d.classList.remove('on');setPhoto(d.dataset.photo,e.dataTransfer.files[0])});
-document.addEventListener('paste',e=>{if(!photoTarget)return;const it=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setPhoto(photoTarget,it.getAsFile())}});
-$('#photoIn').addEventListener('change',e=>{if(photoTarget)setPhoto(photoTarget,e.target.files[0]);e.target.value=''});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('[data-photo]');if(d&&!d.contains(e.relatedTarget))d.classList.remove('on')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-photo]');if(!d)return;e.preventDefault();d.classList.remove('on');
+  const f=[...e.dataTransfer.files].find(x=>x.type.startsWith('image/'));if(f){ui.sel=d.dataset.photo;setPhoto(d.dataset.photo,f)}else toast('Drop an image file. From the MLS, right-click the photo, Copy Image, then click a card and paste.')});
+document.addEventListener('paste',async e=>{
+  const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  if(ui.tab!=='homes'||!ui.sel)return;
+  const items=[...((e.clipboardData||{}).items||[])];
+  const it=items.find(i=>i.kind==='file'&&i.type.startsWith('image/'));
+  const file=it?it.getAsFile():[...((e.clipboardData||{}).files||[])].find(f=>f.type.startsWith('image/'));
+  if(file){e.preventDefault();pasteCatcher.innerHTML='';setPhoto(ui.sel,file);return}
+  const html=e.clipboardData&&e.clipboardData.getData('text/html');const m=html&&html.match(/<img[^>]+src="([^"]+)"/i);
+  if(m){e.preventDefault();pasteCatcher.innerHTML='';try{const r=await fetch(m[1]);const b=await r.blob();if(!await setPhoto(ui.sel,b))throw 0}catch(_){toast("That copied a link, not the picture. Right-click the photo and choose Copy Image, then paste again.")}}
+});
+$('#photoIn').addEventListener('change',e=>{if(ui.sel)setPhoto(ui.sel,e.target.files[0]);e.target.value=''});
 
 /* ---------- clicks ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,[data-photo],.mi');if(!t)return;
-  if(t.dataset.rmphoto){e.stopPropagation();const p=cma.props.find(x=>x.id===t.dataset.rmphoto);p.photo='';changed(true);return}
-  if(t.dataset.photo!==undefined){document.querySelectorAll('.drop.tgt').forEach(x=>x.classList.remove('tgt'));t.classList.add('tgt');
-    if(photoTarget===t.dataset.photo){$('#photoIn').click()}photoTarget=t.dataset.photo;toast('Paste a photo now, or click again to choose a file');return}
+  const card=e.target.closest('[data-card]');
+  if(card&&!e.target.closest('button,input,select,textarea')){
+    const id=card.dataset.card;const p=cma.props.find(x=>x.id===id);
+    if(ui.sel===id&&p&&!p.photo&&e.target.closest('.dz')){$('#photoIn').click();return}
+    ui.sel=id;renderEditor();pasteCatcher.focus({preventScroll:true});return}
+  const t=e.target.closest('button,.mi');if(!t)return;
+  if(t.dataset.tab){showTab(t.dataset.tab);return}
+  if(t.dataset.rmphoto){const p=cma.props.find(x=>x.id===t.dataset.rmphoto);p.photo='';changed(true);return}
+  if(t.dataset.pick){ui.sel=t.dataset.pick;$('#photoIn').click();return}
+  if(t.dataset.mksubj){setSubject(t.dataset.mksubj);toast('Subject changed');return}
   if(t.dataset.mode){cma.mode=t.dataset.mode;cma.pages.pricingFacts=cma.mode==='seller';changed(true);return}
   if(t.dataset.zoom!==undefined){setZoom(t.dataset.zoom);return}
   if(t.dataset.file){openFile(t.dataset.file);return}
   const a=t.dataset.act;
   if(a==='import')$('#csvIn').click();
   else if(a==='print'){if(!subject()){toast('Import or open a CMA first');return}
-    if(IS_SAFARI&&!sessionStorage.getItem('cmaPrintTip')){try{sessionStorage.setItem('cmaPrintTip','1')}catch(_){}showPrintTip();return}window.print()}
-  else if(a==='printnow'){t.closest('.modal').remove();setTimeout(()=>window.print(),100)}
-  else if(a==='new'){cma=blankCma();changed(true);toast('Started a new CMA')}
+    if(IS_SAFARI&&!sessionStorage.getItem('cmaPrintTip')){try{sessionStorage.setItem('cmaPrintTip','1')}catch(_){}showPrintTip();return}doPrint()}
+  else if(a==='printnow'){t.closest('.modal').remove();doPrint()}
+  else if(a==='new'){cma=blankCma();ui.sel=null;changed(true);toast('Started a new CMA')}
   else if(a==='open')openList();
   else if(a==='signin')signIn();
   else if(a==='close')t.closest('.modal').remove();
-  else if(a==='addhome'){const p=rowToProp({});p.addr='New home';p.status='Closed';cma.props.push(p);if(!cma.subjectId)cma.subjectId=p.id;changed(true)}
+  else if(a==='addhome'){const p=rowToProp({});p.addr='New home';p.status='Closed';cma.props.push(p);if(!cma.subjectId)cma.subjectId=p.id;ui.sel=p.id;changed(true)}
 });
+document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-card]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
+function doPrint(){if(ui.tab!=='report')showTab('report');setTimeout(()=>{refit();setTimeout(()=>window.print(),500)},300)}
 
 $('#csvIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const rows=parseDelimited(await f.text()).filter(r=>r['Listing ID']||r['Street Name']);
