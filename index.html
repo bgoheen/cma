@@ -43,6 +43,7 @@ input,select,textarea{font:inherit;color:inherit}
 .chip{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 14px}
 .chip small{display:block;font-size:11px;color:var(--mute)}.chip b{font-size:17px;color:var(--navy);white-space:nowrap}
 .chip.k{background:var(--navy);border-color:var(--navy)}.chip.k small{color:#b9c7d8}.chip.k b{color:#fff}
+.sortby{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);white-space:nowrap}.sortby select{width:auto;padding:6px 8px}
 .seg{display:flex;background:#ece5da;border-radius:9px;padding:3px}
 .seg button{border:0;background:none;padding:7px 16px;border-radius:7px;font-weight:600;color:var(--mute)}
 .seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -228,7 +229,7 @@ input[type=checkbox]{width:16px;height:16px;padding:0}
 <body>
 <div class="app">
   <div class="bar">
-    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v7</small></span>
+    <img src="img/logo-white.png" alt="Anderson Realty"><span class="t">Market Analysis <small style="font-weight:500;opacity:.6;font-size:11px">v8</small></span>
     <nav class="tabs" id="tabs">
       <button type="button" data-tab="homes">Homes</button>
       <button type="button" data-tab="adj">Adjustments</button>
@@ -357,10 +358,8 @@ const FEAT=[['gla','Above-grade sq ft'],['bsmt','Basement finish'],['garage','Ga
 function calc(){
   const s=subject();if(!s)return null;const R=cma.rates;
   const order={Closed:0,Pending:1,Active:2};
-  const comps=cma.props.filter(p=>p.id!==s.id&&p.include)
-    .sort((a,b)=>order[a.status]-order[b.status]||usToTime(b.date)-usToTime(a.date));
+  const comps=cma.props.filter(p=>p.id!==s.id&&p.include);
   comps.forEach((c,i)=>{
-    c.n=i+1;
     const auto={gla:r100(((s.gla||0)-(c.gla||0))*R.gla),bsmt:r100(((s.bsmt||0)-(c.bsmt||0))*R.bsmt),garage:r100(((s.garage||0)-(c.garage||0))*R.garage),
       bath:r100(((s.baths||0)-(c.baths||0))*R.bath),bed:r100(((s.beds||0)-(c.beds||0))*R.bed),
       lot:R.lot&&lotSqft(s)&&lotSqft(c)?r100((lotSqft(s)-lotSqft(c))*R.lot):0,conc:cma.concessions&&c.status==='Closed'?-r100(c.concession||0):0};
@@ -375,6 +374,12 @@ function calc(){
   let pool=closed;
   if(!closed.length){pool=comps;comps.forEach(c=>c.w=1/(c.gross+(cma.floor||0)||1))}
   const ws=pool.reduce((x,c)=>x+c.w,0)||1;comps.forEach(c=>c.wp=c.w/ws*100);
+  // comp order (and numbering): most recent first, or by weight, distance or adjusted price
+  const by={date:(a,b)=>usToTime(b.date)-usToTime(a.date),weight:(a,b)=>b.wp-a.wp||usToTime(b.date)-usToTime(a.date),
+    distance:(a,b)=>(a.dist??99)-(b.dist??99),price:(a,b)=>b.adj-a.adj}[cma.sort||'date'];
+  comps.sort((a,b)=>order[a.status]-order[b.status]||by(a,b));
+  closed.sort((a,b)=>comps.indexOf(a)-comps.indexOf(b));
+  comps.forEach((c,i)=>c.n=i+1);
   const wavg=pool.reduce((x,c)=>x+c.adj*c.w,0)/ws;
   const autoLikely=pool.length?Math.round(wavg/500)*500:null;
   const likely=cma.likely??autoLikely;
@@ -597,6 +602,7 @@ function renderHead(k){
   const buyer=cma.mode==='buyer';
   h.innerHTML=`<div><h2>${esc(s.addr)}</h2><div class="meta">${buyer?'Buyer':'Seller'} CMA${cma.client?' for '+esc(cma.client):''} · ${k?k.comps.length:0} comparables · ${photos} of ${cma.props.length} photos added</div></div>
    <div class="seg"><button type="button" data-mode="buyer" class="${buyer?'on':''}">Buyer</button><button type="button" data-mode="seller" class="${buyer?'':'on'}">Seller</button></div>
+   <label class="sortby">Order comps by<select data-k="sort">${[['date','Most recent sale'],['weight','Weight'],['distance','Distance'],['price','Adjusted price']].map(([v,l])=>`<option value="${v}"${(cma.sort||'date')===v?' selected':''}>${l}</option>`).join('')}</select></label>
    <div class="chips"><div class="chip k"><small>Likely price</small><b>${k&&k.likely?money(k.likely):''}</b></div>
    <div class="chip"><small>Range</small><b>${k&&k.rangeLo?money(k.rangeLo)+' to '+money(k.rangeHi):''}</b></div>
    ${s.list?`<div class="chip"><small>List price</small><b>${money(s.list)}</b></div>`:''}</div>`;
